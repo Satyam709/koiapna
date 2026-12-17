@@ -1,0 +1,15 @@
+{
+  "metrics": {
+    "night_of": "2026-12-17",
+    "blankets_delivered": 142,
+    "meals_rescued": 410,
+    "meals_expired": 40,
+    "median_minutes_to_help": 23.5,
+    "duplicate_pct": 18.3,
+    "reroutes": 2,
+    "declined_helped": 9,
+    "double_claims": 0,
+    "expired_food_delivered": 0,
+    "ledger_balanced": true
+  }
+}

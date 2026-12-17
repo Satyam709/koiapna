@@ -1,0 +1,21 @@
+{
+  "check_id": "chk_wash_first",
+  "facts": {
+    "item_type": "jacket",
+    "size": "child",
+    "condition": "worn",
+    "stains": true,
+    "quantity": 1,
+    "confidence": 0.88
+  },
+  "decision": {
+    "decision": "wash_first",
+    "reasons": [
+      "jacket, child size",
+      "stains visible: wash before hand-over"
+    ],
+    "message_en": "It has stains. Please wash it before you hand it over.",
+    "message_hi": "इस पर दाग हैं। कृपया देने से पहले इसे धो लें।"
+  },
+  "expires_at": "2026-12-18T17:40:00Z"
+}

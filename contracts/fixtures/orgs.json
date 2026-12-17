@@ -1,0 +1,26 @@
+[
+  {
+    "org_id": "org_01",
+    "name": "Lantern Night Collective",
+    "type": "outreach",
+    "darpan_id": "FX/2026/0000101",
+    "fssai_reg_no": null,
+    "verified": true
+  },
+  {
+    "org_id": "org_02",
+    "name": "Warm Hands Shelter Trust",
+    "type": "shelter_operator",
+    "darpan_id": "FX/2026/0000102",
+    "fssai_reg_no": null,
+    "verified": true
+  },
+  {
+    "org_id": "org_03",
+    "name": "Second Plate Collective",
+    "type": "food_recovery",
+    "darpan_id": "FX/2026/0000103",
+    "fssai_reg_no": "FX000000000103",
+    "verified": true
+  }
+]

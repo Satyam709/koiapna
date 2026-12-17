@@ -1,0 +1,47 @@
+{
+  "error": {
+    "code": "KIT_EMPTY",
+    "message": "Van 3 has no blankets or meals left in its kit.",
+    "details": null
+  },
+  "current": {
+    "task_id": "tsk_03",
+    "kind": "outreach",
+    "need_id": "ned_04",
+    "offer_id": null,
+    "case_id": "cas_01",
+    "item_codes": [],
+    "item_type": null,
+    "size": null,
+    "pickup": {
+      "site_id": null,
+      "name": "Van 3 kit",
+      "lat": 28.565,
+      "lng": 77.215,
+      "address": null
+    },
+    "drop": {
+      "site_id": null,
+      "name": "Street report cas_01 · AIIMS subway area",
+      "lat": 28.5689,
+      "lng": 77.2069,
+      "address": null
+    },
+    "qty": 1,
+    "deadline": "2026-12-17T21:00:00Z",
+    "safe_until": null,
+    "status": "picked",
+    "offered_to": null,
+    "volunteer_id": "vol_03",
+    "volunteer_name": "Van 3 (Lantern Night Collective)",
+    "candidates_tried": 1,
+    "version": 2,
+    "explanation": "Chose Van 3: vetted, 7 min away, kit has 10 blankets and 10 meals. Risk HIGH.",
+    "bundle_id": null,
+    "outcome": null,
+    "proof_key": null,
+    "receipt": null,
+    "created_at": "2026-12-17T20:01:00Z",
+    "updated_at": "2026-12-17T20:03:00Z"
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "error": {
+    "code": "ALREADY_CLAIMED",
+    "message": "Already claimed by Van 2 (Lantern Night Collective).",
+    "details": null
+  },
+  "current": {
+    "task_id": "tsk_01",
+    "kind": "items",
+    "need_id": "ned_01",
+    "offer_id": null,
+    "case_id": null,
+    "item_codes": [
+      "GM-7K3P"
+    ],
+    "item_type": "blanket",
+    "size": "adult",
+    "pickup": {
+      "site_id": "sit_cp_02",
+      "name": "Collection point 02 · Lajpat Nagar RWA",
+      "lat": 28.5677,
+      "lng": 77.2433,
+      "address": null
+    },
+    "drop": {
+      "site_id": "sit_shelter_01",
+      "name": "Shelter 01 · Kasturba Nagar (fixture)",
+      "lat": 28.5747,
+      "lng": 77.2236,
+      "address": null
+    },
+    "qty": 30,
+    "deadline": "2026-12-17T19:30:00Z",
+    "safe_until": null,
+    "status": "claimed",
+    "offered_to": null,
+    "volunteer_id": "vol_02",
+    "volunteer_name": "Van 2 (Lantern Night Collective)",
+    "candidates_tried": 1,
+    "version": 1,
+    "explanation": "Chose Collection point 02 · Lajpat Nagar RWA: 30 adult blankets available, 9 min to Shelter 01 · Kasturba Nagar; need updated 20 min ago (fresh). Van 1 is 6 min from pickup.",
+    "bundle_id": null,
+    "outcome": null,
+    "proof_key": null,
+    "receipt": null,
+    "created_at": "2026-12-17T17:30:00Z",
+    "updated_at": "2026-12-17T17:31:00Z"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "Task tsk_99 was not found.",
+    "details": null
+  }
+}

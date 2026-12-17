@@ -1,0 +1,9 @@
+{
+  "error": {
+    "code": "REPLAY_ALREADY_RUNNING",
+    "message": "A replay is already running.",
+    "details": {
+      "replay_id": "rpl_01"
+    }
+  }
+}

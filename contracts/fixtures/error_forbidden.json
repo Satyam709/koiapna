@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "FORBIDDEN",
+    "message": "Your account can't do this.",
+    "details": null
+  }
+}

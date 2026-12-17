@@ -1,0 +1,19 @@
+{
+  "facts": {
+    "item_type": "blanket",
+    "size": "adult",
+    "condition": "good",
+    "stains": false,
+    "quantity": 1,
+    "confidence": 0.93
+  },
+  "decision": {
+    "decision": "accept",
+    "reasons": [
+      "blanket, adult size",
+      "condition good, no stains"
+    ],
+    "message_en": "Thank you! This blanket is in good condition and will reach someone tonight.",
+    "message_hi": "धन्यवाद! यह कंबल अच्छी हालत में है और आज रात किसी ज़रूरतमंद तक पहुँचेगा।"
+  }
+}

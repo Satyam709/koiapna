@@ -1,0 +1,17 @@
+{
+  "lines": [
+    {
+      "item_type": "blanket",
+      "size": "adult",
+      "qty": 40
+    },
+    {
+      "item_type": "jacket",
+      "size": "child",
+      "qty": 15
+    }
+  ],
+  "meals": 100,
+  "radius_km": 8.0,
+  "updated_at": "2026-12-17T17:30:00Z"
+}

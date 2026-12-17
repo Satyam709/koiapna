@@ -1,0 +1,104 @@
+[
+  {
+    "volunteer_id": "vol_01",
+    "org_id": "org_01",
+    "display_name": "Van 1 (Lantern Night Collective)",
+    "vetted": true,
+    "vehicle": "van",
+    "capacity": 120,
+    "lat": 28.57,
+    "lng": 77.23,
+    "on_shift": true,
+    "phone_alias": "team-phone-1",
+    "kit": {
+      "blankets": 10,
+      "meals": 10
+    },
+    "location_updated_at": "2026-12-17T19:50:00Z"
+  },
+  {
+    "volunteer_id": "vol_02",
+    "org_id": "org_01",
+    "display_name": "Van 2 (Lantern Night Collective)",
+    "vetted": true,
+    "vehicle": "van",
+    "capacity": 120,
+    "lat": 28.576,
+    "lng": 77.239,
+    "on_shift": true,
+    "phone_alias": "team-phone-2",
+    "kit": {
+      "blankets": 10,
+      "meals": 10
+    },
+    "location_updated_at": "2026-12-17T19:50:00Z"
+  },
+  {
+    "volunteer_id": "vol_03",
+    "org_id": "org_01",
+    "display_name": "Van 3 (Lantern Night Collective)",
+    "vetted": true,
+    "vehicle": "van",
+    "capacity": 120,
+    "lat": 28.565,
+    "lng": 77.215,
+    "on_shift": true,
+    "phone_alias": "team-phone-3",
+    "kit": {
+      "blankets": 10,
+      "meals": 10
+    },
+    "location_updated_at": "2026-12-17T19:50:00Z"
+  },
+  {
+    "volunteer_id": "vol_04",
+    "org_id": "org_03",
+    "display_name": "Van 4 (Second Plate Collective)",
+    "vetted": true,
+    "vehicle": "van",
+    "capacity": 120,
+    "lat": 28.6,
+    "lng": 77.22,
+    "on_shift": true,
+    "phone_alias": "team-phone-4",
+    "kit": {
+      "blankets": 0,
+      "meals": 0
+    },
+    "location_updated_at": "2026-12-17T19:50:00Z"
+  },
+  {
+    "volunteer_id": "vol_05",
+    "org_id": "org_03",
+    "display_name": "Van 5 (Second Plate Collective)",
+    "vetted": true,
+    "vehicle": "van",
+    "capacity": 120,
+    "lat": 28.55,
+    "lng": 77.24,
+    "on_shift": true,
+    "phone_alias": "team-phone-1",
+    "kit": {
+      "blankets": 0,
+      "meals": 0
+    },
+    "location_updated_at": "2026-12-17T19:50:00Z"
+  },
+  {
+    "volunteer_id": "vol_06",
+    "org_id": "org_01",
+    "display_name": "Bike 6 (Lantern Night Collective)",
+    "vetted": false,
+    "vehicle": "bike",
+    "capacity": 10,
+    "lat": 28.62,
+    "lng": 77.21,
+    "on_shift": true,
+    "phone_alias": "team-phone-2",
+    "kit": {
+      "blankets": 10,
+      "meals": 10
+    },
+    "location_updated_at": "2026-12-17T19:50:00Z"
+  }
+]

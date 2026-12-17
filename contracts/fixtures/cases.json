@@ -1,0 +1,116 @@
+[
+  {
+    "case_id": "cas_01",
+    "lat": 28.5689,
+    "lng": 77.2069,
+    "geohash": "ttnfsbu3g",
+    "note": "Under the subway stairs, east exit",
+    "has_photo": true,
+    "blurred_image_key": "media/cases/cas_01.jpg",
+    "triage": {
+      "facts": {
+        "person_visible": true,
+        "count": 1,
+        "posture": "lying",
+        "covering": "thin",
+        "apparent_age_group": "adult",
+        "confidence": 0.86
+      },
+      "risk": "HIGH",
+      "score": 7,
+      "reasons": [
+        "+3 temperature 4°C (below 5°C)",
+        "+1 thin covering",
+        "+2 lying down",
+        "+1 between midnight and 5 AM"
+      ],
+      "escalate_child": false,
+      "needs_review": false
+    },
+    "merged_into": null,
+    "possible_duplicate_of": null,
+    "merged_count": 0,
+    "status": "outreach_dispatched",
+    "outcome": null,
+    "followup_answer": null,
+    "handed_to_dusib_at": "2026-12-17T20:01:00Z",
+    "reported_at": "2026-12-17T20:00:00Z",
+    "updated_at": "2026-12-17T20:03:00Z"
+  },
+  {
+    "case_id": "cas_02",
+    "lat": 28.5833,
+    "lng": 77.25,
+    "geohash": "ttnftg7tz",
+    "note": null,
+    "has_photo": true,
+    "blurred_image_key": "media/cases/cas_02.jpg",
+    "triage": {
+      "facts": {
+        "person_visible": true,
+        "count": 2,
+        "posture": "sitting",
+        "covering": "none",
+        "apparent_age_group": "child",
+        "confidence": 0.78
+      },
+      "risk": "HIGH",
+      "score": 7,
+      "reasons": [
+        "child visible: escalate to coordinator (Childline 1098)",
+        "+3 temperature 4°C (below 5°C)",
+        "+3 no covering",
+        "+1 between midnight and 5 AM"
+      ],
+      "escalate_child": true,
+      "needs_review": false
+    },
+    "merged_into": null,
+    "possible_duplicate_of": null,
+    "merged_count": 0,
+    "status": "new",
+    "outcome": null,
+    "followup_answer": null,
+    "handed_to_dusib_at": null,
+    "reported_at": "2026-12-17T20:04:00Z",
+    "updated_at": "2026-12-17T20:04:00Z"
+  },
+  {
+    "case_id": "cas_03",
+    "lat": 28.5691,
+    "lng": 77.2072,
+    "geohash": "ttnfsbue4",
+    "note": null,
+    "has_photo": true,
+    "blurred_image_key": "media/cases/cas_03.jpg",
+    "triage": {
+      "facts": {
+        "person_visible": true,
+        "count": 1,
+        "posture": "lying",
+        "covering": "thin",
+        "apparent_age_group": "adult",
+        "confidence": 0.86
+      },
+      "risk": "HIGH",
+      "score": 7,
+      "reasons": [
+        "+3 temperature 4°C (below 5°C)",
+        "+1 thin covering",
+        "+2 lying down",
+        "+1 between midnight and 5 AM"
+      ],
+      "escalate_child": false,
+      "needs_review": false
+    },
+    "merged_into": null,
+    "possible_duplicate_of": "cas_01",
+    "merged_count": 0,
+    "status": "possible_duplicate",
+    "outcome": null,
+    "followup_answer": null,
+    "handed_to_dusib_at": null,
+    "reported_at": "2026-12-17T20:11:00Z",
+    "updated_at": "2026-12-17T20:11:00Z"
+  }
+]

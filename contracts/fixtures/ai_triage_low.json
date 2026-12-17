@@ -1,0 +1,21 @@
+{
+  "blurred_key": "media/cases/cas_low.jpg",
+  "faces_blurred": 1,
+  "triage": {
+    "facts": {
+      "person_visible": true,
+      "count": 1,
+      "posture": "sitting",
+      "covering": "blanket",
+      "apparent_age_group": "adult",
+      "confidence": 0.84
+    },
+    "risk": "LOW",
+    "score": 1,
+    "reasons": [
+      "+1 temperature 8°C (5-10°C)"
+    ],
+    "escalate_child": false,
+    "needs_review": false
+  }
+}

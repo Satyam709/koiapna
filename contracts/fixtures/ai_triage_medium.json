@@ -1,0 +1,23 @@
+{
+  "blurred_key": "media/cases/cas_medium.jpg",
+  "faces_blurred": 2,
+  "triage": {
+    "facts": {
+      "person_visible": true,
+      "count": 2,
+      "posture": "sitting",
+      "covering": "thin",
+      "apparent_age_group": "adult",
+      "confidence": 0.8
+    },
+    "risk": "MEDIUM",
+    "score": 5,
+    "reasons": [
+      "+3 temperature 4°C (below 5°C)",
+      "+1 thin covering",
+      "+1 between midnight and 5 AM"
+    ],
+    "escalate_child": false,
+    "needs_review": false
+  }
+}

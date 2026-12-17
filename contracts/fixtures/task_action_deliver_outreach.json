@@ -1,0 +1,10 @@
+{
+  "volunteer_id": "vol_03",
+  "version": 2,
+  "proof_key": "media/proof/tsk_03.jpg",
+  "outcome": "declined_helped",
+  "delivered_qty": null,
+  "lat": 28.5689,
+  "lng": 77.2069,
+  "client_ts": "2026-12-17T20:22:00Z"
+}

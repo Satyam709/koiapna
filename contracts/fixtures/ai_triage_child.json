@@ -1,0 +1,24 @@
+{
+  "blurred_key": "media/cases/cas_child.jpg",
+  "faces_blurred": 2,
+  "triage": {
+    "facts": {
+      "person_visible": true,
+      "count": 2,
+      "posture": "sitting",
+      "covering": "none",
+      "apparent_age_group": "child",
+      "confidence": 0.78
+    },
+    "risk": "HIGH",
+    "score": 7,
+    "reasons": [
+      "child visible: escalate to coordinator (Childline 1098)",
+      "+3 temperature 4°C (below 5°C)",
+      "+3 no covering",
+      "+1 between midnight and 5 AM"
+    ],
+    "escalate_child": true,
+    "needs_review": false
+  }
+}

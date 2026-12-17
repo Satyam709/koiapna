@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "ITEM_REJECTED",
+    "message": "This item did not pass the check, so it can't be donated.",
+    "details": null
+  }
+}

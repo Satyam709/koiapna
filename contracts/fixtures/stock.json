@@ -1,0 +1,47 @@
+[
+  {
+    "site_id": "sit_cp_01",
+    "item_type": "blanket",
+    "size": "adult",
+    "available": 62,
+    "reserved": 0,
+    "delivered": 40,
+    "received": 102
+  },
+  {
+    "site_id": "sit_cp_02",
+    "item_type": "blanket",
+    "size": "adult",
+    "available": 48,
+    "reserved": 30,
+    "delivered": 22,
+    "received": 100
+  },
+  {
+    "site_id": "sit_cp_02",
+    "item_type": "jacket",
+    "size": "child",
+    "available": 15,
+    "reserved": 0,
+    "delivered": 5,
+    "received": 20
+  },
+  {
+    "site_id": "sit_cp_03",
+    "item_type": "sweater",
+    "size": "adult",
+    "available": 12,
+    "reserved": 0,
+    "delivered": 0,
+    "received": 12
+  },
+  {
+    "site_id": "sit_cp_04",
+    "item_type": "cap_socks",
+    "size": "adult",
+    "available": 40,
+    "reserved": 0,
+    "delivered": 10,
+    "received": 50
+  }
+]

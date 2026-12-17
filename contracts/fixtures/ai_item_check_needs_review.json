@@ -1,0 +1,11 @@
+{
+  "facts": null,
+  "decision": {
+    "decision": "needs_review",
+    "reasons": [
+      "automatic check unavailable"
+    ],
+    "message_en": "We couldn't check the photo automatically. A volunteer will check it at the collection point.",
+    "message_hi": "हम फ़ोटो की जाँच अपने-आप नहीं कर पाए। कलेक्शन पॉइंट पर एक वॉलंटियर इसे देखेगा।"
+  }
+}

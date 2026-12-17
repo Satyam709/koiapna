@@ -1,0 +1,16 @@
+{
+  "check_id": "chk_accept",
+  "item_type": "blanket",
+  "size": "adult",
+  "quantity": 2,
+  "handoff": "pickup",
+  "drop_site_id": null,
+  "pickup": {
+    "slot_start": "2026-12-17T13:30:00Z",
+    "slot_end": "2026-12-17T15:30:00Z",
+    "address": "Fictional flat 12, Lajpat Nagar, Delhi",
+    "lat": 28.569,
+    "lng": 77.244
+  },
+  "notify": null
+}

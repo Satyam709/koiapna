@@ -1,0 +1,18 @@
+{
+  "type": "items",
+  "site_id": "sit_shelter_01",
+  "case_id": null,
+  "lat": null,
+  "lng": null,
+  "items": [
+    {
+      "item_type": "blanket",
+      "size": "adult",
+      "qty": 30
+    }
+  ],
+  "meals": null,
+  "deadline": "2026-12-17T19:30:00Z",
+  "urgency": 3,
+  "note": "Clean blankets only, please"
+}

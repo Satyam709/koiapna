@@ -1,0 +1,653 @@
+{
+  "sites": [
+    {
+      "site_id": "sit_shelter_01",
+      "org_id": "org_02",
+      "kind": "shelter",
+      "name": "Shelter 01 · Kasturba Nagar (fixture)",
+      "lat": 28.5747,
+      "lng": 77.2236,
+      "geohash": "ttnft3be8",
+      "address": null,
+      "opening_hours": null,
+      "shelter_type": "men",
+      "dusib_code": "FX-01",
+      "capacity": 100,
+      "last_night_occupancy": 22,
+      "occupancy_snapshot_at": "2026-12-17T03:30:00Z",
+      "data_source": "fictional"
+    },
+    {
+      "site_id": "sit_shelter_02",
+      "org_id": "org_02",
+      "kind": "shelter",
+      "name": "Shelter 02 · Jangpura (fixture)",
+      "lat": 28.5822,
+      "lng": 77.241,
+      "geohash": "ttnftejpm",
+      "address": null,
+      "opening_hours": null,
+      "shelter_type": "family",
+      "dusib_code": "FX-02",
+      "capacity": 60,
+      "last_night_occupancy": 14,
+      "occupancy_snapshot_at": "2026-12-17T03:30:00Z",
+      "data_source": "fictional"
+    },
+    {
+      "site_id": "sit_shelter_03",
+      "org_id": "org_02",
+      "kind": "shelter",
+      "name": "Shelter 03 · AIIMS area (fixture)",
+      "lat": 28.5672,
+      "lng": 77.21,
+      "geohash": "ttnfsbw85",
+      "address": null,
+      "opening_hours": null,
+      "shelter_type": "general",
+      "dusib_code": "FX-03",
+      "capacity": 80,
+      "last_night_occupancy": 31,
+      "occupancy_snapshot_at": "2026-12-17T03:30:00Z",
+      "data_source": "fictional"
+    },
+    {
+      "site_id": "sit_cp_01",
+      "org_id": "org_01",
+      "kind": "collection_point",
+      "name": "Collection point 01 · North Campus college club",
+      "lat": 28.688,
+      "lng": 77.209,
+      "geohash": "ttnghymzs",
+      "address": "Fictional college club room, North Campus, Delhi",
+      "opening_hours": "17:00-22:00 daily",
+      "shelter_type": null,
+      "dusib_code": null,
+      "capacity": null,
+      "last_night_occupancy": null,
+      "occupancy_snapshot_at": null,
+      "data_source": "fictional"
+    },
+    {
+      "site_id": "sit_cp_02",
+      "org_id": "org_01",
+      "kind": "collection_point",
+      "name": "Collection point 02 · Lajpat Nagar RWA",
+      "lat": 28.5677,
+      "lng": 77.2433,
+      "geohash": "ttnft8wfg",
+      "address": "Fictional RWA office, Lajpat Nagar, Delhi",
+      "opening_hours": "18:00-23:00 daily",
+      "shelter_type": null,
+      "dusib_code": null,
+      "capacity": null,
+      "last_night_occupancy": null,
+      "occupancy_snapshot_at": null,
+      "data_source": "fictional"
+    },
+    {
+      "site_id": "sit_cp_03",
+      "org_id": "org_01",
+      "kind": "collection_point",
+      "name": "Collection point 03 · Saket office drive",
+      "lat": 28.5245,
+      "lng": 77.2066,
+      "geohash": "ttnfkbspk",
+      "address": "Fictional office lobby, Saket, Delhi",
+      "opening_hours": "10:00-20:00 Mon-Sat",
+      "shelter_type": null,
+      "dusib_code": null,
+      "capacity": null,
+      "last_night_occupancy": null,
+      "occupancy_snapshot_at": null,
+      "data_source": "fictional"
+    },
+    {
+      "site_id": "sit_cp_04",
+      "org_id": "org_01",
+      "kind": "collection_point",
+      "name": "Collection point 04 · Kashmere Gate drive",
+      "lat": 28.6676,
+      "lng": 77.228,
+      "geohash": "ttngj6g8y",
+      "address": "Fictional community hall, Kashmere Gate, Delhi",
+      "opening_hours": "16:00-23:00 daily",
+      "shelter_type": null,
+      "dusib_code": null,
+      "capacity": null,
+      "last_night_occupancy": null,
+      "occupancy_snapshot_at": null,
+      "data_source": "fictional"
+    },
+    {
+      "site_id": "sit_op_01",
+      "org_id": "org_01",
+      "kind": "outreach_point",
+      "name": "Outreach point 01 · Nizamuddin",
+      "lat": 28.589,
+      "lng": 77.2507,
+      "geohash": "ttnftuknz",
+      "address": "Near the fictional night patrol stand, Nizamuddin",
+      "opening_hours": null,
+      "shelter_type": null,
+      "dusib_code": null,
+      "capacity": null,
+      "last_night_occupancy": null,
+      "occupancy_snapshot_at": null,
+      "data_source": "fictional"
+    }
+  ],
+  "stock": [
+    {
+      "site_id": "sit_cp_01",
+      "item_type": "blanket",
+      "size": "adult",
+      "available": 62,
+      "reserved": 0,
+      "delivered": 40,
+      "received": 102
+    },
+    {
+      "site_id": "sit_cp_02",
+      "item_type": "blanket",
+      "size": "adult",
+      "available": 48,
+      "reserved": 30,
+      "delivered": 22,
+      "received": 100
+    },
+    {
+      "site_id": "sit_cp_02",
+      "item_type": "jacket",
+      "size": "child",
+      "available": 15,
+      "reserved": 0,
+      "delivered": 5,
+      "received": 20
+    },
+    {
+      "site_id": "sit_cp_03",
+      "item_type": "sweater",
+      "size": "adult",
+      "available": 12,
+      "reserved": 0,
+      "delivered": 0,
+      "received": 12
+    },
+    {
+      "site_id": "sit_cp_04",
+      "item_type": "cap_socks",
+      "size": "adult",
+      "available": 40,
+      "reserved": 0,
+      "delivered": 10,
+      "received": 50
+    }
+  ],
+  "needs": [
+    {
+      "need_id": "ned_01",
+      "org_id": "org_02",
+      "type": "items",
+      "site_id": "sit_shelter_01",
+      "case_id": null,
+      "lat": 28.5747,
+      "lng": 77.2236,
+      "items": [
+        {
+          "item_type": "blanket",
+          "size": "adult",
+          "qty": 30,
+          "fulfilled": 0
+        }
+      ],
+      "meals": null,
+      "meals_fulfilled": 0,
+      "deadline": "2026-12-17T19:30:00Z",
+      "urgency": 3,
+      "status": "open",
+      "note": "Clean blankets only, please",
+      "created_at": "2026-12-17T17:10:00Z",
+      "updated_at": "2026-12-17T17:10:00Z"
+    },
+    {
+      "need_id": "ned_02",
+      "org_id": "org_02",
+      "type": "meals",
+      "site_id": "sit_shelter_02",
+      "case_id": null,
+      "lat": 28.5822,
+      "lng": 77.241,
+      "items": null,
+      "meals": 100,
+      "meals_fulfilled": 0,
+      "deadline": "2026-12-17T21:00:00Z",
+      "urgency": 2,
+      "status": "open",
+      "note": null,
+      "created_at": "2026-12-17T15:30:00Z",
+      "updated_at": "2026-12-17T15:30:00Z"
+    },
+    {
+      "need_id": "ned_03",
+      "org_id": "org_01",
+      "type": "items",
+      "site_id": "sit_op_01",
+      "case_id": null,
+      "lat": 28.589,
+      "lng": 77.2507,
+      "items": [
+        {
+          "item_type": "blanket",
+          "size": "adult",
+          "qty": 20,
+          "fulfilled": 0
+        },
+        {
+          "item_type": "jacket",
+          "size": "child",
+          "qty": 15,
+          "fulfilled": 0
+        }
+      ],
+      "meals": null,
+      "meals_fulfilled": 0,
+      "deadline": "2026-12-17T21:30:00Z",
+      "urgency": 2,
+      "status": "open",
+      "note": null,
+      "created_at": "2026-12-17T15:00:00Z",
+      "updated_at": "2026-12-17T15:00:00Z"
+    },
+    {
+      "need_id": "ned_04",
+      "org_id": null,
+      "type": "outreach",
+      "site_id": null,
+      "case_id": "cas_01",
+      "lat": 28.5689,
+      "lng": 77.2069,
+      "items": null,
+      "meals": null,
+      "meals_fulfilled": 0,
+      "deadline": "2026-12-17T21:00:00Z",
+      "urgency": 3,
+      "status": "open",
+      "note": null,
+      "created_at": "2026-12-17T20:01:00Z",
+      "updated_at": "2026-12-17T20:01:00Z"
+    }
+  ],
+  "food_lots": [
+    {
+      "offer_id": "ofr_01",
+      "donor_ref": "dnr_02",
+      "lat": 28.56,
+      "lng": 77.25,
+      "dishes": [
+        "dal makhani",
+        "jeera rice",
+        "roti"
+      ],
+      "portions": 80,
+      "portions_allocated": 0,
+      "portions_delivered": 0,
+      "veg": true,
+      "cooked_at": "2026-12-17T19:00:00Z",
+      "storage": "room_temp",
+      "safe_until": "2026-12-17T21:00:00Z",
+      "pickup_by": "2026-12-17T20:15:00Z",
+      "checklist_ok": true,
+      "status": "open",
+      "status_reason": null,
+      "created_at": "2026-12-17T19:55:00Z",
+      "updated_at": "2026-12-17T19:55:00Z"
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "cas_01",
+      "lat": 28.5689,
+      "lng": 77.2069,
+      "geohash": "ttnfsbu3g",
+      "note": "Under the subway stairs, east exit",
+      "has_photo": true,
+      "blurred_image_key": "media/cases/cas_01.jpg",
+      "triage": {
+        "facts": {
+          "person_visible": true,
+          "count": 1,
+          "posture": "lying",
+          "covering": "thin",
+          "apparent_age_group": "adult",
+          "confidence": 0.86
+        },
+        "risk": "HIGH",
+        "score": 7,
+        "reasons": [
+          "+3 temperature 4°C (below 5°C)",
+          "+1 thin covering",
+          "+2 lying down",
+          "+1 between midnight and 5 AM"
+        ],
+        "escalate_child": false,
+        "needs_review": false
+      },
+      "merged_into": null,
+      "possible_duplicate_of": null,
+      "merged_count": 0,
+      "status": "outreach_dispatched",
+      "outcome": null,
+      "followup_answer": null,
+      "handed_to_dusib_at": "2026-12-17T20:01:00Z",
+      "reported_at": "2026-12-17T20:00:00Z",
+      "updated_at": "2026-12-17T20:03:00Z"
+    },
+    {
+      "case_id": "cas_02",
+      "lat": 28.5833,
+      "lng": 77.25,
+      "geohash": "ttnftg7tz",
+      "note": null,
+      "has_photo": true,
+      "blurred_image_key": "media/cases/cas_02.jpg",
+      "triage": {
+        "facts": {
+          "person_visible": true,
+          "count": 2,
+          "posture": "sitting",
+          "covering": "none",
+          "apparent_age_group": "child",
+          "confidence": 0.78
+        },
+        "risk": "HIGH",
+        "score": 7,
+        "reasons": [
+          "child visible: escalate to coordinator (Childline 1098)",
+          "+3 temperature 4°C (below 5°C)",
+          "+3 no covering",
+          "+1 between midnight and 5 AM"
+        ],
+        "escalate_child": true,
+        "needs_review": false
+      },
+      "merged_into": null,
+      "possible_duplicate_of": null,
+      "merged_count": 0,
+      "status": "new",
+      "outcome": null,
+      "followup_answer": null,
+      "handed_to_dusib_at": null,
+      "reported_at": "2026-12-17T20:04:00Z",
+      "updated_at": "2026-12-17T20:04:00Z"
+    },
+    {
+      "case_id": "cas_03",
+      "lat": 28.5691,
+      "lng": 77.2072,
+      "geohash": "ttnfsbue4",
+      "note": null,
+      "has_photo": true,
+      "blurred_image_key": "media/cases/cas_03.jpg",
+      "triage": {
+        "facts": {
+          "person_visible": true,
+          "count": 1,
+          "posture": "lying",
+          "covering": "thin",
+          "apparent_age_group": "adult",
+          "confidence": 0.86
+        },
+        "risk": "HIGH",
+        "score": 7,
+        "reasons": [
+          "+3 temperature 4°C (below 5°C)",
+          "+1 thin covering",
+          "+2 lying down",
+          "+1 between midnight and 5 AM"
+        ],
+        "escalate_child": false,
+        "needs_review": false
+      },
+      "merged_into": null,
+      "possible_duplicate_of": "cas_01",
+      "merged_count": 0,
+      "status": "possible_duplicate",
+      "outcome": null,
+      "followup_answer": null,
+      "handed_to_dusib_at": null,
+      "reported_at": "2026-12-17T20:11:00Z",
+      "updated_at": "2026-12-17T20:11:00Z"
+    }
+  ],
+  "tasks": [
+    {
+      "task_id": "tsk_01",
+      "kind": "items",
+      "need_id": "ned_01",
+      "offer_id": null,
+      "case_id": null,
+      "item_codes": [
+        "GM-7K3P"
+      ],
+      "item_type": "blanket",
+      "size": "adult",
+      "pickup": {
+        "site_id": "sit_cp_02",
+        "name": "Collection point 02 · Lajpat Nagar RWA",
+        "lat": 28.5677,
+        "lng": 77.2433,
+        "address": null
+      },
+      "drop": {
+        "site_id": "sit_shelter_01",
+        "name": "Shelter 01 · Kasturba Nagar (fixture)",
+        "lat": 28.5747,
+        "lng": 77.2236,
+        "address": null
+      },
+      "qty": 30,
+      "deadline": "2026-12-17T19:30:00Z",
+      "safe_until": null,
+      "status": "offered",
+      "offered_to": "vol_01",
+      "volunteer_id": null,
+      "volunteer_name": null,
+      "candidates_tried": 1,
+      "version": 0,
+      "explanation": "Chose Collection point 02 · Lajpat Nagar RWA: 30 adult blankets available, 9 min to Shelter 01 · Kasturba Nagar; need updated 20 min ago (fresh). Van 1 is 6 min from pickup.",
+      "bundle_id": null,
+      "outcome": null,
+      "proof_key": null,
+      "receipt": null,
+      "created_at": "2026-12-17T17:30:00Z",
+      "updated_at": "2026-12-17T17:30:00Z"
+    },
+    {
+      "task_id": "tsk_02",
+      "kind": "meals",
+      "need_id": "ned_02",
+      "offer_id": "ofr_01",
+      "case_id": null,
+      "item_codes": [],
+      "item_type": null,
+      "size": null,
+      "pickup": {
+        "site_id": null,
+        "name": "Food lot ofr_01 · banquet kitchen, Ashram",
+        "lat": 28.56,
+        "lng": 77.25,
+        "address": null
+      },
+      "drop": {
+        "site_id": "sit_shelter_02",
+        "name": "Shelter 02 · Jangpura (fixture)",
+        "lat": 28.5822,
+        "lng": 77.241,
+        "address": null
+      },
+      "qty": 80,
+      "deadline": "2026-12-17T20:30:00Z",
+      "safe_until": "2026-12-17T21:00:00Z",
+      "status": "claimed",
+      "offered_to": null,
+      "volunteer_id": "vol_04",
+      "volunteer_name": "Van 4 (Second Plate Collective)",
+      "candidates_tried": 1,
+      "version": 1,
+      "explanation": "Chose Shelter 02 · Jangpura: needs 100 meals, 14 min away, arrives 61 min before safe-until 02:30 IST. Van 4 is 5 min from the kitchen.",
+      "bundle_id": null,
+      "outcome": null,
+      "proof_key": null,
+      "receipt": null,
+      "created_at": "2026-12-17T19:56:00Z",
+      "updated_at": "2026-12-17T19:58:00Z"
+    },
+    {
+      "task_id": "tsk_03",
+      "kind": "outreach",
+      "need_id": "ned_04",
+      "offer_id": null,
+      "case_id": "cas_01",
+      "item_codes": [],
+      "item_type": null,
+      "size": null,
+      "pickup": {
+        "site_id": null,
+        "name": "Van 3 kit",
+        "lat": 28.565,
+        "lng": 77.215,
+        "address": null
+      },
+      "drop": {
+        "site_id": null,
+        "name": "Street report cas_01 · AIIMS subway area",
+        "lat": 28.5689,
+        "lng": 77.2069,
+        "address": null
+      },
+      "qty": 1,
+      "deadline": "2026-12-17T21:00:00Z",
+      "safe_until": null,
+      "status": "picked",
+      "offered_to": null,
+      "volunteer_id": "vol_03",
+      "volunteer_name": "Van 3 (Lantern Night Collective)",
+      "candidates_tried": 1,
+      "version": 2,
+      "explanation": "Chose Van 3: vetted, 7 min away, kit has 10 blankets and 10 meals. Risk HIGH.",
+      "bundle_id": null,
+      "outcome": null,
+      "proof_key": null,
+      "receipt": null,
+      "created_at": "2026-12-17T20:01:00Z",
+      "updated_at": "2026-12-17T20:03:00Z"
+    }
+  ],
+  "volunteers": [
+    {
+      "volunteer_id": "vol_01",
+      "org_id": "org_01",
+      "display_name": "Van 1 (Lantern Night Collective)",
+      "vetted": true,
+      "vehicle": "van",
+      "capacity": 120,
+      "lat": 28.57,
+      "lng": 77.23,
+      "on_shift": true,
+      "phone_alias": "team-phone-1",
+      "kit": {
+        "blankets": 10,
+        "meals": 10
+      },
+      "location_updated_at": "2026-12-17T19:50:00Z"
+    },
+    {
+      "volunteer_id": "vol_02",
+      "org_id": "org_01",
+      "display_name": "Van 2 (Lantern Night Collective)",
+      "vetted": true,
+      "vehicle": "van",
+      "capacity": 120,
+      "lat": 28.576,
+      "lng": 77.239,
+      "on_shift": true,
+      "phone_alias": "team-phone-2",
+      "kit": {
+        "blankets": 10,
+        "meals": 10
+      },
+      "location_updated_at": "2026-12-17T19:50:00Z"
+    },
+    {
+      "volunteer_id": "vol_03",
+      "org_id": "org_01",
+      "display_name": "Van 3 (Lantern Night Collective)",
+      "vetted": true,
+      "vehicle": "van",
+      "capacity": 120,
+      "lat": 28.565,
+      "lng": 77.215,
+      "on_shift": true,
+      "phone_alias": "team-phone-3",
+      "kit": {
+        "blankets": 10,
+        "meals": 10
+      },
+      "location_updated_at": "2026-12-17T19:50:00Z"
+    },
+    {
+      "volunteer_id": "vol_04",
+      "org_id": "org_03",
+      "display_name": "Van 4 (Second Plate Collective)",
+      "vetted": true,
+      "vehicle": "van",
+      "capacity": 120,
+      "lat": 28.6,
+      "lng": 77.22,
+      "on_shift": true,
+      "phone_alias": "team-phone-4",
+      "kit": {
+        "blankets": 0,
+        "meals": 0
+      },
+      "location_updated_at": "2026-12-17T19:50:00Z"
+    },
+    {
+      "volunteer_id": "vol_05",
+      "org_id": "org_03",
+      "display_name": "Van 5 (Second Plate Collective)",
+      "vetted": true,
+      "vehicle": "van",
+      "capacity": 120,
+      "lat": 28.55,
+      "lng": 77.24,
+      "on_shift": true,
+      "phone_alias": "team-phone-1",
+      "kit": {
+        "blankets": 0,
+        "meals": 0
+      },
+      "location_updated_at": "2026-12-17T19:50:00Z"
+    },
+    {
+      "volunteer_id": "vol_06",
+      "org_id": "org_01",
+      "display_name": "Bike 6 (Lantern Night Collective)",
+      "vetted": false,
+      "vehicle": "bike",
+      "capacity": 10,
+      "lat": 28.62,
+      "lng": 77.21,
+      "on_shift": true,
+      "phone_alias": "team-phone-2",
+      "kit": {
+        "blankets": 10,
+        "meals": 10
+      },
+      "location_updated_at": "2026-12-17T19:50:00Z"
+    }
+  ],
+  "cold_night": true,
+  "generated_at": "2026-12-17T20:15:00Z"
+}

@@ -1,0 +1,18 @@
+{
+  "facts": {
+    "item_type": "blanket",
+    "size": "adult",
+    "condition": "torn",
+    "stains": false,
+    "quantity": 1,
+    "confidence": 0.9
+  },
+  "decision": {
+    "decision": "reject",
+    "reasons": [
+      "condition torn"
+    ],
+    "message_en": "Thank you, but this is torn and won't keep someone warm. Please don't send it.",
+    "message_hi": "धन्यवाद, लेकिन यह फटा हुआ है और किसी को गर्म नहीं रख पाएगा। कृपया इसे न भेजें।"
+  }
+}

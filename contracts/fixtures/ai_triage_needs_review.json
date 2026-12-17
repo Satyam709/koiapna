@@ -1,0 +1,16 @@
+{
+  "blurred_key": null,
+  "faces_blurred": 0,
+  "triage": {
+    "facts": null,
+    "risk": "MEDIUM",
+    "score": 4,
+    "reasons": [
+      "+3 temperature 4°C (below 5°C)",
+      "+1 between midnight and 5 AM",
+      "photo could not be checked automatically: needs review"
+    ],
+    "escalate_child": false,
+    "needs_review": true
+  }
+}

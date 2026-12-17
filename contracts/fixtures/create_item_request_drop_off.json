@@ -1,0 +1,13 @@
+{
+  "check_id": "chk_accept",
+  "item_type": "blanket",
+  "size": "adult",
+  "quantity": 1,
+  "handoff": "drop_off",
+  "drop_site_id": "sit_cp_02",
+  "pickup": null,
+  "notify": {
+    "channel": "email",
+    "to": "donor@example.com"
+  }
+}

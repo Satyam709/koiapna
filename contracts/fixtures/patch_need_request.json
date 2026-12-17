@@ -1,0 +1,14 @@
+{
+  "items": [
+    {
+      "item_type": "blanket",
+      "size": "adult",
+      "qty": 10
+    }
+  ],
+  "meals": null,
+  "deadline": null,
+  "urgency": null,
+  "status": null,
+  "note": "Another group dropped 20; now need 10"
+}
