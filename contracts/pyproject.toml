@@ -1,0 +1,31 @@
+[project]
+name = "garmahat-contracts"
+version = "0.1.0"
+description = "Garmahat shared contracts: Pydantic models, OpenAPI, events and fixtures"
+requires-python = ">=3.12"
+dependencies = ["pydantic>=2.9,<3"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.11", "pyyaml>=6", "types-PyYAML"]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["garmahat_contracts"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.mypy]
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["garmahat_contracts", "scripts", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
