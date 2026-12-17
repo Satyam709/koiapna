@@ -1,0 +1,610 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  garmahat-shared-<stage>: tables, buckets, Cognito, AppSync live map, Location, alarms.
+  Owned by Satyam (OPS-1). Every other stack imports these outputs by export name
+  (garmahat-<stage>-<Output>). Key design is documented in contracts/README.md.
+
+Parameters:
+  Stage:
+    Type: String
+    Default: dev
+    AllowedPattern: "^[a-z][a-z0-9-]{1,20}$"
+    Description: dev, int, demo, or a personal stage such as aditya-dev.
+  AlertEmail:
+    Type: String
+    Default: ""
+    Description: Email for the billing and invariant alarms (leave empty to skip the subscription).
+  SenderEmail:
+    Type: String
+    Default: ""
+    Description: SES sender identity for the morning report (leave empty to skip).
+  SmsAllowList:
+    Type: CommaDelimitedList
+    Default: "+910000000000"
+    Description: Team phones that may receive SMS (E.164). Core refuses to send to any other number.
+  BillingAlarmUsd:
+    Type: Number
+    Default: 10
+
+Conditions:
+  HasAlertEmail: !Not [!Equals [!Ref AlertEmail, ""]]
+  HasSenderEmail: !Not [!Equals [!Ref SenderEmail, ""]]
+  IsBillingRegion: !Equals [!Ref "AWS::Region", us-east-1]
+
+Resources:
+  # ------------------------------------------------------------------ DynamoDB
+  OrgsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub garmahat-${Stage}-orgs
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: org_id, AttributeType: S }
+      KeySchema:
+        - { AttributeName: org_id, KeyType: HASH }
+
+  SitesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub garmahat-${Stage}-sites
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: site_id, AttributeType: S }
+        - { AttributeName: kind, AttributeType: S }
+        - { AttributeName: geohash, AttributeType: S }
+      KeySchema:
+        - { AttributeName: site_id, KeyType: HASH }
+      GlobalSecondaryIndexes:
+        - IndexName: by_kind_geohash
+          KeySchema:
+            - { AttributeName: kind, KeyType: HASH }
+            - { AttributeName: geohash, KeyType: RANGE }
+          Projection: { ProjectionType: ALL }
+
+  StockTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub garmahat-${Stage}-stock
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: site_id, AttributeType: S }
+        - { AttributeName: line, AttributeType: S }
+      KeySchema:
+        - { AttributeName: site_id, KeyType: HASH }
+        - { AttributeName: line, KeyType: RANGE }
+      StreamSpecification: { StreamViewType: NEW_AND_OLD_IMAGES }
+
+  NeedsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub garmahat-${Stage}-needs
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: need_id, AttributeType: S }
+        - { AttributeName: status, AttributeType: S }
+        - { AttributeName: site_id, AttributeType: S }
+        - { AttributeName: updated_at, AttributeType: S }
+      KeySchema:
+        - { AttributeName: need_id, KeyType: HASH }
+      GlobalSecondaryIndexes:
+        - IndexName: by_status
+          KeySchema:
+            - { AttributeName: status, KeyType: HASH }
+            - { AttributeName: updated_at, KeyType: RANGE }
+          Projection: { ProjectionType: ALL }
+        - IndexName: by_site
+          KeySchema:
+            - { AttributeName: site_id, KeyType: HASH }
+            - { AttributeName: updated_at, KeyType: RANGE }
+          Projection: { ProjectionType: ALL }
+      StreamSpecification: { StreamViewType: NEW_AND_OLD_IMAGES }
+
+  ItemChecksTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub garmahat-${Stage}-item-checks
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: check_id, AttributeType: S }
+      KeySchema:
+        - { AttributeName: check_id, KeyType: HASH }
+      TimeToLiveSpecification: { AttributeName: ttl, Enabled: true }
+
+  ItemsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub garmahat-${Stage}-items
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: item_code, AttributeType: S }
+        - { AttributeName: holder_site_id, AttributeType: S }
+        - { AttributeName: updated_at, AttributeType: S }
+      KeySchema:
+        - { AttributeName: item_code, KeyType: HASH }
+      GlobalSecondaryIndexes:
+        - IndexName: by_holder
+          KeySchema:
+            - { AttributeName: holder_site_id, KeyType: HASH }
+            - { AttributeName: updated_at, KeyType: RANGE }
+          Projection: { ProjectionType: ALL }
+
+  FoodLotsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub garmahat-${Stage}-food-lots
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: offer_id, AttributeType: S }
+        - { AttributeName: status, AttributeType: S }
+        - { AttributeName: safe_until, AttributeType: S }
+      KeySchema:
+        - { AttributeName: offer_id, KeyType: HASH }
+      GlobalSecondaryIndexes:
+        - IndexName: by_status
+          KeySchema:
+            - { AttributeName: status, KeyType: HASH }
+            - { AttributeName: safe_until, KeyType: RANGE }
+          Projection: { ProjectionType: ALL }
+
+  CasesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub garmahat-${Stage}-cases
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: case_id, AttributeType: S }
+        - { AttributeName: gh7, AttributeType: S }
+        - { AttributeName: status, AttributeType: S }
+        - { AttributeName: reported_at, AttributeType: S }
+      KeySchema:
+        - { AttributeName: case_id, KeyType: HASH }
+      GlobalSecondaryIndexes:
+        - IndexName: by_gh7
+          KeySchema:
+            - { AttributeName: gh7, KeyType: HASH }
+            - { AttributeName: reported_at, KeyType: RANGE }
+          Projection: { ProjectionType: ALL }
+        - IndexName: by_status
+          KeySchema:
+            - { AttributeName: status, KeyType: HASH }
+            - { AttributeName: reported_at, KeyType: RANGE }
+          Projection: { ProjectionType: ALL }
+
+  TasksTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub garmahat-${Stage}-tasks
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: task_id, AttributeType: S }
+        - { AttributeName: volunteer_id, AttributeType: S }
+        - { AttributeName: offered_to, AttributeType: S }
+        - { AttributeName: status, AttributeType: S }
+        - { AttributeName: updated_at, AttributeType: S }
+        - { AttributeName: deadline, AttributeType: S }
+      KeySchema:
+        - { AttributeName: task_id, KeyType: HASH }
+      GlobalSecondaryIndexes:
+        - IndexName: by_volunteer
+          KeySchema:
+            - { AttributeName: volunteer_id, KeyType: HASH }
+            - { AttributeName: updated_at, KeyType: RANGE }
+          Projection: { ProjectionType: ALL }
+        - IndexName: by_offered_to
+          KeySchema:
+            - { AttributeName: offered_to, KeyType: HASH }
+            - { AttributeName: updated_at, KeyType: RANGE }
+          Projection: { ProjectionType: ALL }
+        - IndexName: by_status
+          KeySchema:
+            - { AttributeName: status, KeyType: HASH }
+            - { AttributeName: deadline, KeyType: RANGE }
+          Projection: { ProjectionType: ALL }
+      StreamSpecification: { StreamViewType: NEW_AND_OLD_IMAGES }
+
+  VolunteersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub garmahat-${Stage}-volunteers
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: volunteer_id, AttributeType: S }
+        - { AttributeName: org_id, AttributeType: S }
+      KeySchema:
+        - { AttributeName: volunteer_id, KeyType: HASH }
+      GlobalSecondaryIndexes:
+        - IndexName: by_org
+          KeySchema:
+            - { AttributeName: org_id, KeyType: HASH }
+          Projection: { ProjectionType: ALL }
+
+  EventsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub garmahat-${Stage}-events
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: entity_id, AttributeType: S }
+        - { AttributeName: sk, AttributeType: S }
+        - { AttributeName: night_of, AttributeType: S }
+      KeySchema:
+        - { AttributeName: entity_id, KeyType: HASH }
+        - { AttributeName: sk, KeyType: RANGE }
+      GlobalSecondaryIndexes:
+        - IndexName: by_night
+          KeySchema:
+            - { AttributeName: night_of, KeyType: HASH }
+            - { AttributeName: sk, KeyType: RANGE }
+          Projection: { ProjectionType: ALL }
+
+  IdempotencyTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub garmahat-${Stage}-idempotency
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: id, AttributeType: S }
+      KeySchema:
+        - { AttributeName: id, KeyType: HASH }
+      TimeToLiveSpecification: { AttributeName: ttl, Enabled: true }
+
+  ReplaysTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub garmahat-${Stage}-replays
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: replay_id, AttributeType: S }
+      KeySchema:
+        - { AttributeName: replay_id, KeyType: HASH }
+      TimeToLiveSpecification: { AttributeName: ttl, Enabled: true }
+
+  # ------------------------------------------------------------------ S3
+  RawBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub garmahat-${Stage}-raw-${AWS::AccountId}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+      LifecycleConfiguration:
+        Rules:
+          - Id: delete-raw-after-1-day
+            Status: Enabled
+            ExpirationInDays: 1
+
+  MediaBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub garmahat-${Stage}-media-${AWS::AccountId}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+
+  CacheBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub garmahat-${Stage}-cache-${AWS::AccountId}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  # ------------------------------------------------------------------ Cognito
+  UserPool:
+    Type: AWS::Cognito::UserPool
+    Properties:
+      UserPoolName: !Sub garmahat-${Stage}
+      UsernameAttributes: [email]
+      AutoVerifiedAttributes: [email]
+      AdminCreateUserConfig: { AllowAdminCreateUserOnly: true }
+      Schema:
+        - { Name: org_id, AttributeDataType: String, Mutable: true }
+        - { Name: volunteer_id, AttributeDataType: String, Mutable: true }
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 10
+          RequireLowercase: true
+          RequireNumbers: true
+          RequireSymbols: false
+          RequireUppercase: false
+
+  WebClient:
+    Type: AWS::Cognito::UserPoolClient
+    Properties:
+      UserPoolId: !Ref UserPool
+      ClientName: !Sub garmahat-${Stage}-web
+      GenerateSecret: false
+      ExplicitAuthFlows: [ALLOW_USER_SRP_AUTH, ALLOW_USER_PASSWORD_AUTH, ALLOW_REFRESH_TOKEN_AUTH]
+      PreventUserExistenceErrors: ENABLED
+      ReadAttributes: [email, "custom:org_id", "custom:volunteer_id"]
+
+  CitizenGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties: { UserPoolId: !Ref UserPool, GroupName: citizen }
+  OrgGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties: { UserPoolId: !Ref UserPool, GroupName: org }
+  VolunteerGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties: { UserPoolId: !Ref UserPool, GroupName: volunteer }
+  CoordinatorGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties: { UserPoolId: !Ref UserPool, GroupName: coordinator }
+  AdminGroup:
+    Type: AWS::Cognito::UserPoolGroup
+    Properties: { UserPoolId: !Ref UserPool, GroupName: admin }
+
+  # ------------------------------------------------------------------ AppSync live map
+  MapEventsApi:
+    Type: AWS::AppSync::GraphQLApi
+    Properties:
+      Name: !Sub garmahat-${Stage}-map
+      AuthenticationType: AWS_IAM
+      AdditionalAuthenticationProviders:
+        - AuthenticationType: API_KEY
+        - AuthenticationType: AMAZON_COGNITO_USER_POOLS
+          UserPoolConfig:
+            UserPoolId: !Ref UserPool
+            AwsRegion: !Ref AWS::Region
+
+  MapEventsSchema:
+    Type: AWS::AppSync::GraphQLSchema
+    Properties:
+      ApiId: !GetAtt MapEventsApi.ApiId
+      DefinitionS3Location: ../contracts/appsync/schema.graphql
+
+  MapEventsApiKey:
+    Type: AWS::AppSync::ApiKey
+    Properties:
+      ApiId: !GetAtt MapEventsApi.ApiId
+      Description: Public replay page (subscribe only). Rotate yearly.
+      # 2027-12-01 UTC: keeps the public replay working for judging. AppSync allows at most 365 days ahead.
+      Expires: 1827619200
+
+  MapEventsNoneSource:
+    Type: AWS::AppSync::DataSource
+    Properties:
+      ApiId: !GetAtt MapEventsApi.ApiId
+      Name: none
+      Type: NONE
+
+  PublishMapEventResolver:
+    Type: AWS::AppSync::Resolver
+    DependsOn: MapEventsSchema
+    Properties:
+      ApiId: !GetAtt MapEventsApi.ApiId
+      TypeName: Mutation
+      FieldName: publishMapEvent
+      DataSourceName: !GetAtt MapEventsNoneSource.Name
+      Runtime: { Name: APPSYNC_JS, RuntimeVersion: 1.0.0 }
+      Code: |
+        export function request(ctx) { return { payload: ctx.args }; }
+        export function response(ctx) { return ctx.result; }
+
+  PingResolver:
+    Type: AWS::AppSync::Resolver
+    DependsOn: MapEventsSchema
+    Properties:
+      ApiId: !GetAtt MapEventsApi.ApiId
+      TypeName: Query
+      FieldName: ping
+      DataSourceName: !GetAtt MapEventsNoneSource.Name
+      Runtime: { Name: APPSYNC_JS, RuntimeVersion: 1.0.0 }
+      Code: |
+        export function request(ctx) { return { payload: "pong" }; }
+        export function response(ctx) { return ctx.result; }
+
+  # ------------------------------------------------------------------ Amazon Location
+  LocationMap:
+    Type: AWS::Location::Map
+    Properties:
+      MapName: !Sub garmahat-${Stage}-map
+      Configuration: { Style: VectorEsriNavigation }
+      PricingPlan: RequestBasedUsage
+
+  LocationPlaceIndex:
+    Type: AWS::Location::PlaceIndex
+    Properties:
+      IndexName: !Sub garmahat-${Stage}-places
+      DataSource: Esri
+      PricingPlan: RequestBasedUsage
+
+  LocationRouteCalculator:
+    Type: AWS::Location::RouteCalculator
+    Properties:
+      CalculatorName: !Sub garmahat-${Stage}-routes
+      DataSource: Esri
+      PricingPlan: RequestBasedUsage
+
+  LocationBrowserKey:
+    Type: AWS::Location::APIKey
+    Properties:
+      KeyName: !Sub garmahat-${Stage}-browser
+      NoExpiry: true
+      Restrictions:
+        AllowActions: ["geo:GetMap*"]
+        AllowResources:
+          - !GetAtt LocationMap.Arn
+
+  # ------------------------------------------------------------------ config, alarms, scheduling
+  SmsAllowListParam:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub /garmahat/${Stage}/sms-allow-list
+      Type: StringList
+      Value: !Join [",", !Ref SmsAllowList]
+      Description: Only these numbers may receive SMS. Never a real NGO, shelter or helpline number.
+
+  ColdNightParam:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Name: !Sub /garmahat/${Stage}/cold-night
+      Type: String
+      Value: "off"
+      Description: Cold Night Mode flag, written by the 18:00 IST scheduler (on|off).
+
+  AlertsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub garmahat-${Stage}-alerts
+
+  AlertsEmailSubscription:
+    Type: AWS::SNS::Subscription
+    Condition: HasAlertEmail
+    Properties:
+      TopicArn: !Ref AlertsTopic
+      Protocol: email
+      Endpoint: !Ref AlertEmail
+
+  BillingAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Condition: IsBillingRegion
+    Properties:
+      AlarmName: !Sub garmahat-${Stage}-billing-over-${BillingAlarmUsd}-usd
+      AlarmDescription: Estimated AWS charges passed the hackathon budget.
+      Namespace: AWS/Billing
+      MetricName: EstimatedCharges
+      Dimensions:
+        - { Name: Currency, Value: USD }
+      Statistic: Maximum
+      Period: 21600
+      EvaluationPeriods: 1
+      Threshold: !Ref BillingAlarmUsd
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertsTopic]
+
+  ScheduleGroup:
+    Type: AWS::Scheduler::ScheduleGroup
+    Properties:
+      Name: !Sub garmahat-${Stage}
+
+  SenderIdentity:
+    Type: AWS::SES::EmailIdentity
+    Condition: HasSenderEmail
+    Properties:
+      EmailIdentity: !Ref SenderEmail
+
+Outputs:
+  Stage:
+    Value: !Ref Stage
+    Export: { Name: !Sub "garmahat-${Stage}-Stage" }
+  OrgsTable:
+    Value: !Ref OrgsTable
+    Export: { Name: !Sub "garmahat-${Stage}-OrgsTable" }
+  SitesTable:
+    Value: !Ref SitesTable
+    Export: { Name: !Sub "garmahat-${Stage}-SitesTable" }
+  StockTable:
+    Value: !Ref StockTable
+    Export: { Name: !Sub "garmahat-${Stage}-StockTable" }
+  StockTableStreamArn:
+    Value: !GetAtt StockTable.StreamArn
+    Export: { Name: !Sub "garmahat-${Stage}-StockTableStreamArn" }
+  NeedsTable:
+    Value: !Ref NeedsTable
+    Export: { Name: !Sub "garmahat-${Stage}-NeedsTable" }
+  NeedsTableStreamArn:
+    Value: !GetAtt NeedsTable.StreamArn
+    Export: { Name: !Sub "garmahat-${Stage}-NeedsTableStreamArn" }
+  ItemChecksTable:
+    Value: !Ref ItemChecksTable
+    Export: { Name: !Sub "garmahat-${Stage}-ItemChecksTable" }
+  ItemsTable:
+    Value: !Ref ItemsTable
+    Export: { Name: !Sub "garmahat-${Stage}-ItemsTable" }
+  FoodLotsTable:
+    Value: !Ref FoodLotsTable
+    Export: { Name: !Sub "garmahat-${Stage}-FoodLotsTable" }
+  CasesTable:
+    Value: !Ref CasesTable
+    Export: { Name: !Sub "garmahat-${Stage}-CasesTable" }
+  TasksTable:
+    Value: !Ref TasksTable
+    Export: { Name: !Sub "garmahat-${Stage}-TasksTable" }
+  TasksTableStreamArn:
+    Value: !GetAtt TasksTable.StreamArn
+    Export: { Name: !Sub "garmahat-${Stage}-TasksTableStreamArn" }
+  VolunteersTable:
+    Value: !Ref VolunteersTable
+    Export: { Name: !Sub "garmahat-${Stage}-VolunteersTable" }
+  EventsTable:
+    Value: !Ref EventsTable
+    Export: { Name: !Sub "garmahat-${Stage}-EventsTable" }
+  IdempotencyTable:
+    Value: !Ref IdempotencyTable
+    Export: { Name: !Sub "garmahat-${Stage}-IdempotencyTable" }
+  ReplaysTable:
+    Value: !Ref ReplaysTable
+    Export: { Name: !Sub "garmahat-${Stage}-ReplaysTable" }
+  RawBucket:
+    Value: !Ref RawBucket
+    Export: { Name: !Sub "garmahat-${Stage}-RawBucket" }
+  MediaBucket:
+    Value: !Ref MediaBucket
+    Export: { Name: !Sub "garmahat-${Stage}-MediaBucket" }
+  CacheBucket:
+    Value: !Ref CacheBucket
+    Export: { Name: !Sub "garmahat-${Stage}-CacheBucket" }
+  UserPoolId:
+    Value: !Ref UserPool
+    Export: { Name: !Sub "garmahat-${Stage}-UserPoolId" }
+  UserPoolArn:
+    Value: !GetAtt UserPool.Arn
+    Export: { Name: !Sub "garmahat-${Stage}-UserPoolArn" }
+  WebClientId:
+    Value: !Ref WebClient
+    Export: { Name: !Sub "garmahat-${Stage}-WebClientId" }
+  MapEventsApiId:
+    Value: !GetAtt MapEventsApi.ApiId
+    Export: { Name: !Sub "garmahat-${Stage}-MapEventsApiId" }
+  MapEventsApiArn:
+    Value: !GetAtt MapEventsApi.Arn
+    Export: { Name: !Sub "garmahat-${Stage}-MapEventsApiArn" }
+  MapEventsGraphQLUrl:
+    Value: !GetAtt MapEventsApi.GraphQLUrl
+    Export: { Name: !Sub "garmahat-${Stage}-MapEventsGraphQLUrl" }
+  MapEventsRealtimeUrl:
+    Value: !GetAtt MapEventsApi.RealtimeUrl
+    Export: { Name: !Sub "garmahat-${Stage}-MapEventsRealtimeUrl" }
+  MapEventsApiKey:
+    Description: Public subscribe-only key for the replay page. Not a secret beyond the demo.
+    Value: !GetAtt MapEventsApiKey.ApiKey
+  LocationMapName:
+    Value: !Ref LocationMap
+    Export: { Name: !Sub "garmahat-${Stage}-LocationMapName" }
+  LocationPlaceIndexName:
+    Value: !Ref LocationPlaceIndex
+    Export: { Name: !Sub "garmahat-${Stage}-LocationPlaceIndexName" }
+  LocationRouteCalculatorName:
+    Value: !Ref LocationRouteCalculator
+    Export: { Name: !Sub "garmahat-${Stage}-LocationRouteCalculatorName" }
+  LocationBrowserKeyArn:
+    Description: >-
+      Browser key for map tiles only (geo:GetMap*). Read the value with
+      aws location describe-key --key-name garmahat-<stage>-browser --query Key
+    Value: !GetAtt LocationBrowserKey.KeyArn
+  AlertsTopicArn:
+    Value: !Ref AlertsTopic
+    Export: { Name: !Sub "garmahat-${Stage}-AlertsTopicArn" }
+  ScheduleGroupName:
+    Value: !Ref ScheduleGroup
+    Export: { Name: !Sub "garmahat-${Stage}-ScheduleGroupName" }
+  SmsAllowListParamName:
+    Value: !Ref SmsAllowListParam
+    Export: { Name: !Sub "garmahat-${Stage}-SmsAllowListParamName" }
+  ColdNightParamName:
+    Value: !Ref ColdNightParam
+    Export: { Name: !Sub "garmahat-${Stage}-ColdNightParamName" }
