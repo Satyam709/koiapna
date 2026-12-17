@@ -1,0 +1,59 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  contracts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - run: pip install -e 'contracts[dev]'
+      - run: make -C contracts ci PY=python
+
+  infra:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install cfn-lint
+      - run: cfn-lint --ignore-checks W3002 -- infra/shared.yaml
+
+  # Each owner's folder runs `make test` once it has a Makefile. Python folders get the
+  # contracts installed; web gets Node. A folder without a Makefile is skipped.
+  python-folders:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        folder: [services/core, services/ai, sim, data]
+    steps:
+      - uses: actions/checkout@v4
+      - id: has
+        run: echo "make=$([ -f '${{ matrix.folder }}/Makefile' ] && echo yes || echo no)" >> "$GITHUB_OUTPUT"
+      - if: steps.has.outputs.make == 'yes'
+        uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - if: steps.has.outputs.make == 'yes'
+        run: pip install -e 'contracts[dev]'
+      - if: steps.has.outputs.make == 'yes'
+        run: make -C '${{ matrix.folder }}' test PY=python
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: has
+        run: echo "make=$([ -f web/Makefile ] && echo yes || echo no)" >> "$GITHUB_OUTPUT"
+      - if: steps.has.outputs.make == 'yes'
+        uses: actions/setup-node@v4
+        with: { node-version: "20" }
+      - if: steps.has.outputs.make == 'yes'
+        run: make -C web test
