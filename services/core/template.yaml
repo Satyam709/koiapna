@@ -1,0 +1,170 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >-
+  garmahat-core-<stage>: REST API and engine. Owned by Satyam. Imports the garmahat-shared-<stage> exports.
+
+Parameters:
+  Stage:
+    Type: String
+    Default: dev
+  AiMode:
+    Type: String
+    Default: live
+    AllowedValues: [live, cache, fake]
+    Description: fake serves contracts/fixtures (until the AI Lambdas are deployed).
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Architectures: [x86_64]
+    MemorySize: 1024
+    Timeout: 29
+    Environment:
+      Variables:
+        STAGE: !Ref Stage
+        AI_MODE: !Ref AiMode
+        POWERTOOLS_SERVICE_NAME: garmahat-core
+        TABLE_ORGS: { "Fn::ImportValue": !Sub "garmahat-${Stage}-OrgsTable" }
+        TABLE_SITES: { "Fn::ImportValue": !Sub "garmahat-${Stage}-SitesTable" }
+        TABLE_STOCK: { "Fn::ImportValue": !Sub "garmahat-${Stage}-StockTable" }
+        TABLE_NEEDS: { "Fn::ImportValue": !Sub "garmahat-${Stage}-NeedsTable" }
+        TABLE_ITEM_CHECKS: { "Fn::ImportValue": !Sub "garmahat-${Stage}-ItemChecksTable" }
+        TABLE_ITEMS: { "Fn::ImportValue": !Sub "garmahat-${Stage}-ItemsTable" }
+        TABLE_FOOD_LOTS: { "Fn::ImportValue": !Sub "garmahat-${Stage}-FoodLotsTable" }
+        TABLE_CASES: { "Fn::ImportValue": !Sub "garmahat-${Stage}-CasesTable" }
+        TABLE_TASKS: { "Fn::ImportValue": !Sub "garmahat-${Stage}-TasksTable" }
+        TABLE_VOLUNTEERS: { "Fn::ImportValue": !Sub "garmahat-${Stage}-VolunteersTable" }
+        TABLE_EVENTS: { "Fn::ImportValue": !Sub "garmahat-${Stage}-EventsTable" }
+        TABLE_IDEMPOTENCY: { "Fn::ImportValue": !Sub "garmahat-${Stage}-IdempotencyTable" }
+        TABLE_REPLAYS: { "Fn::ImportValue": !Sub "garmahat-${Stage}-ReplaysTable" }
+        RAW_BUCKET: { "Fn::ImportValue": !Sub "garmahat-${Stage}-RawBucket" }
+        MEDIA_BUCKET: { "Fn::ImportValue": !Sub "garmahat-${Stage}-MediaBucket" }
+        MAP_EVENTS_URL: { "Fn::ImportValue": !Sub "garmahat-${Stage}-MapEventsGraphQLUrl" }
+        LOCATION_ROUTE_CALCULATOR: { "Fn::ImportValue": !Sub "garmahat-${Stage}-LocationRouteCalculatorName" }
+        SMS_ALLOW_LIST_PARAM: { "Fn::ImportValue": !Sub "garmahat-${Stage}-SmsAllowListParamName" }
+        COLD_NIGHT_PARAM: { "Fn::ImportValue": !Sub "garmahat-${Stage}-ColdNightParamName" }
+        ALERTS_TOPIC_ARN: { "Fn::ImportValue": !Sub "garmahat-${Stage}-AlertsTopicArn" }
+
+Resources:
+  Api:
+    Type: AWS::Serverless::Api
+    Properties:
+      Name: !Sub garmahat-${Stage}
+      StageName: !Ref Stage
+      BinaryMediaTypes: ["multipart~1form-data"]
+      MethodSettings:
+        # Public endpoints take no login, so the stage-wide throttle is the abuse limit.
+        - { HttpMethod: "*", ResourcePath: "/*", ThrottlingRateLimit: 50, ThrottlingBurstLimit: 100 }
+      Cors:
+        AllowOrigin: "'*'"
+        AllowHeaders: "'Authorization,Content-Type,Idempotency-Key'"
+        AllowMethods: "'GET,POST,PATCH,OPTIONS'"
+      Auth:
+        AddDefaultAuthorizerToCorsPreflight: false
+        Authorizers:
+          Cognito:
+            UserPoolArn: { "Fn::ImportValue": !Sub "garmahat-${Stage}-UserPoolArn" }
+      GatewayResponses:  # errors API Gateway answers itself keep the contract's shape
+        UNAUTHORIZED:
+          StatusCode: 401
+          ResponseParameters:
+            Headers: { Access-Control-Allow-Origin: "'*'" }
+          ResponseTemplates:
+            application/json: '{"error":{"code":"UNAUTHORIZED","message":"Please sign in.","details":null}}'
+        THROTTLED:
+          StatusCode: 429
+          ResponseParameters:
+            Headers: { Access-Control-Allow-Origin: "'*'" }
+          ResponseTemplates:
+            application/json: '{"error":{"code":"RATE_LIMITED","message":"Too many requests. Try again in a moment.","details":null}}'
+        REQUEST_TOO_LARGE:
+          StatusCode: 413
+          ResponseParameters:
+            Headers: { Access-Control-Allow-Origin: "'*'" }
+          ResponseTemplates:
+            application/json: '{"error":{"code":"PAYLOAD_TOO_LARGE","message":"That file is too big. Please send at most 4 MB.","details":null}}'
+        MISSING_AUTHENTICATION_TOKEN:  # what API Gateway calls an unknown path
+          StatusCode: 404
+          ResponseParameters:
+            Headers: { Access-Control-Allow-Origin: "'*'" }
+          ResponseTemplates:
+            application/json: '{"error":{"code":"NOT_FOUND","message":"There is nothing at this address.","details":null}}'
+        DEFAULT_5XX:
+          ResponseParameters:
+            Headers: { Access-Control-Allow-Origin: "'*'" }
+          ResponseTemplates:
+            application/json: '{"error":{"code":"INTERNAL","message":"Something went wrong on our side. Please try again.","details":null}}'
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub garmahat-core-api-${Stage}
+      CodeUri: .
+      Handler: garmahat_core.api.app.handler
+      Policies: &policies
+        - Version: "2012-10-17"
+          Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+                - dynamodb:UpdateItem
+                - dynamodb:DeleteItem
+                - dynamodb:ConditionCheckItem
+                - dynamodb:Query
+                - dynamodb:Scan
+              Resource:
+                - !Sub arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/garmahat-${Stage}-*
+            - Effect: Allow
+              Action: [s3:PutObject, s3:GetObject]
+              Resource:
+                - !Sub arn:aws:s3:::garmahat-${Stage}-raw-${AWS::AccountId}/*
+                - !Sub arn:aws:s3:::garmahat-${Stage}-media-${AWS::AccountId}/*
+            - Effect: Allow
+              Action: lambda:InvokeFunction
+              Resource: !Sub arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:garmahat-ai-*-${Stage}
+            - Effect: Allow
+              Action: appsync:GraphQL
+              Resource:
+                - Fn::Sub:
+                    - ${Arn}/types/Mutation/fields/publishMapEvent
+                    - Arn: { "Fn::ImportValue": !Sub "garmahat-${Stage}-MapEventsApiArn" }
+            - Effect: Allow
+              Action: geo:CalculateRouteMatrix
+              Resource: !Sub arn:aws:geo:${AWS::Region}:${AWS::AccountId}:route-calculator/garmahat-${Stage}-routes
+            - Effect: Allow
+              Action: ssm:GetParameter
+              Resource: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/garmahat/${Stage}/*
+            - Effect: Allow
+              Action: sns:Publish
+              Resource: { "Fn::ImportValue": !Sub "garmahat-${Stage}-AlertsTopicArn" }
+            - Effect: Allow  # SMS has no resource ARN; notify.sms only sends to the team allow-list
+              Action: sns:Publish
+              Resource: "*"
+              Condition: { StringNotLike: { "sns:TopicArn": "arn:aws:sns:*" } }
+            - Effect: Allow
+              Action: ses:SendEmail
+              Resource: "*"
+      Events:
+        # routes:start (generated from garmahat_core.api by scripts/gen_routes.py; do not edit)
+        GetHealth:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: GET, Path: "/health", Auth: { Authorizer: NONE } }
+        GetMe:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: GET, Path: "/me", Auth: { Authorizer: Cognito } }
+        GetSites:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: GET, Path: "/sites", Auth: { Authorizer: NONE } }
+        GetSitesBySiteId:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: GET, Path: "/sites/{site_id}", Auth: { Authorizer: NONE } }
+        GetStock:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: GET, Path: "/stock", Auth: { Authorizer: Cognito } }
+        # routes:end
+
+Outputs:
+  ApiUrl:
+    Value: !Sub https://${Api}.execute-api.${AWS::Region}.amazonaws.com/${Stage}
+    Export: { Name: !Sub "garmahat-${Stage}-ApiUrl" }
