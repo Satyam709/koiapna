@@ -1,0 +1,5 @@
+pytest>=8
+requests>=2.32
+boto3>=1.35
+botocore[crt] # credentials from `aws login`
+ruff>=0.6

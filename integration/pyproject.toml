@@ -1,0 +1,14 @@
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-p no:cacheprovider --strict-markers"
+markers = ["live_ai: needs a stage whose core runs AiMode=live; on with LIVE_AI=1"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+src = [".", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["RUF001"] # Hindi text
