@@ -7,7 +7,7 @@ from typing import Any
 from aws_lambda_powertools.logging import correlation_paths
 
 from ..notify import logger
-from . import sites  # noqa: F401
+from . import food, items, needs, reports, sites, tasks  # noqa: F401
 from .http import app
 
 
