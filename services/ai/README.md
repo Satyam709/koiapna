@@ -28,6 +28,10 @@ A Strands agent the night desk can ask in Hindi or English: "which shelters have
   gets "unavailable", never a guess.
 - Its own stack (`garmahat-ai-agent-<stage>`): Strands and the Gemini SDK are large, and the
   language Lambdas stay small.
+- **Replay cache:** with `AiMode=cache` (the demo stage) it never calls a model, like the other AI
+  Lambdas: `provider()` is `rules`, so the food, food-at-risk and uncovered-report questions are
+  answered from the tools and anything else gets "unavailable". There is nothing to record: it
+  only reads live data.
 
 ```sh
 make -C services/ai deploy-agent STAGE=dev CORE_API_URL=https://<core api id>.execute-api.ap-southeast-2.amazonaws.com/dev

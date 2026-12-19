@@ -191,6 +191,17 @@ def test_missing_key_parameter_answers_from_data(api: ReadOnlyApi, monkeypatch: 
     assert out["source"] == "tools" and "Shelter 10" in out["answer"]
 
 
+def test_cache_mode_never_builds_a_model(api: ReadOnlyApi, monkeypatch: pytest.MonkeyPatch) -> None:
+    """#13: with AI_MODE=cache no AI service is called, the assistant included."""
+    monkeypatch.setenv("AI_MODE", "cache")
+    monkeypatch.setenv("AI_PROVIDER", "gemini")
+    monkeypatch.setenv("GEMINI_API_KEY", "would-be-used-if-live")
+    assert coordinator.make_model() is None
+    out = ask("Which shelters have no food tonight?", api, tools=tools_for(api))
+    assert out["source"] == "tools" and "Shelter 10 (60 meals)" in out["answer"]
+    assert "unavailable" in ask("what is the weather?", api)["answer"]
+
+
 def test_core_api_down_is_a_clear_answer_not_a_crash() -> None:
     def down(path: str) -> Any:
         raise OSError("HTTP 401")

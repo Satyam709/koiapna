@@ -12,6 +12,11 @@ Parameters:
   CoreApiUrl:
     Type: String
     Description: core REST API base, e.g. https://<id>.execute-api.ap-southeast-2.amazonaws.com/dev
+  AiMode:
+    Type: String
+    Default: live
+    AllowedValues: [live, cache]
+    Description: cache = never call a model (demo stage, #13); answers come straight from the read tools
   AiProvider:
     Type: String
     Default: gemini
@@ -57,6 +62,7 @@ Resources:
         Variables:
           STAGE: !Ref Stage
           CORE_API_BASE: !Ref CoreApiUrl
+          AI_MODE: !Ref AiMode
           AI_PROVIDER: !Ref AiProvider
           GEMINI_API_KEY_PARAM: !Ref GeminiKeyParam
           POWERTOOLS_SERVICE_NAME: garmahat-ai-agent
