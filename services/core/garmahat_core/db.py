@@ -353,7 +353,7 @@ class Tx:
     repo: Repo
     _ops: list[_Op] = field(default_factory=list)
     _events: list[Event] = field(default_factory=list)
-    _after: list[Callable[[], None]] = field(default_factory=list)
+    _after: list[Callable[[], object]] = field(default_factory=list)
 
     def put(
         self,
@@ -422,7 +422,7 @@ class Tx:
         self.put(evt)
         self._events.append(evt)
 
-    def after_commit(self, fn: Callable[[], None]) -> None:
+    def after_commit(self, fn: Callable[[], object]) -> None:
         self._after.append(fn)
 
     def commit(self) -> None:

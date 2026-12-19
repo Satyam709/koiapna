@@ -5,22 +5,14 @@ from __future__ import annotations
 from typing import Any
 
 from garmahat_contracts.errors import ERROR_STATUS, ConflictResponse, ErrorBody, ErrorCode, error
-from garmahat_contracts.models import Task
 from pydantic import ValidationError
 
 from ..db import ConditionFailed, Contention, NotFound
+from ..ledger import InsufficientStock
 from ..notify import logger
+from ..refusal import Refusal
 
-
-class ApiError(Exception):
-    """A business-rule refusal. ``current`` is set for 409s on a task action."""
-
-    def __init__(self, code: ErrorCode, message: str, current: Task | None = None, **details: Any) -> None:
-        super().__init__(message)
-        self.code = code
-        self.message = message
-        self.current = current
-        self.details = details
+ApiError = Refusal
 
 
 def validation_details(exc: ValidationError) -> dict[str, Any]:
@@ -46,6 +38,8 @@ def to_response(exc: Exception) -> tuple[int, dict[str, Any]]:
         )
     elif isinstance(exc, NotFound):
         status, response = error(ErrorCode.NOT_FOUND, f"{exc.kind} {exc.key} was not found.")
+    elif isinstance(exc, InsufficientStock):
+        status, response = error(ErrorCode.INSUFFICIENT_STOCK, "There isn't enough stock for that.")
     elif isinstance(exc, ConditionFailed):
         status, response = error(ErrorCode.VERSION_CONFLICT, "This record changed. Reload it and try again.")
     elif isinstance(exc, Contention):

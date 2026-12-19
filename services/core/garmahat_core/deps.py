@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from . import ai_client, notify
+from garmahat_contracts.events import Event
+
+from . import ai_client, notify, telemetry
 from .ai_client import AiClient
 from .db import Repo
 
@@ -18,10 +20,16 @@ class Deps:
 _current: Deps | None = None
 
 
+def publish(evt: Event) -> None:
+    """After every commit: the live map, and the night's CloudWatch metrics."""
+    notify.publish_map_event(evt)
+    telemetry.record(evt)
+
+
 def get() -> Deps:
     global _current
     if _current is None:
-        _current = Deps(repo=Repo(publisher=notify.publish_map_event), ai=ai_client.from_env())
+        _current = Deps(repo=Repo(publisher=publish), ai=ai_client.from_env())
     return _current
 
 
