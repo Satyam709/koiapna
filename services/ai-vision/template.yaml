@@ -28,8 +28,8 @@ Parameters:
   AiProvider:
     Type: String
     Default: bedrock
-    AllowedValues: [bedrock, gemini]
-    Description: gemini = fallback when Nova and Rekognition aren't available.
+    AllowedValues: [bedrock, gemini, openrouter]
+    Description: gemini or openrouter = when Nova and Rekognition aren't available.
   GeminiModel:
     Type: String
     Default: gemini-3.5-flash-lite
@@ -38,6 +38,19 @@ Parameters:
     Default: /garmahat/gemini_api_key
     AllowedPattern: ^/[A-Za-z0-9_.\-/]+$  # fails loudly if Git Bash turned it into C:/Program Files/...
     Description: SSM SecureString holding the Gemini key(s), read at cold start (only for AiProvider=gemini).
+  OpenRouterKeyParam:
+    Type: String
+    Default: /garmahat/openrouter_api_key
+    AllowedPattern: ^/[A-Za-z0-9_.\-/]+$
+    Description: SSM SecureString holding the OpenRouter key (only for AiProvider=openrouter).
+  OpenRouterModels:
+    Type: String
+    Default: google/gemini-3.5-flash-lite,openai/gpt-6-luna
+    Description: Models for photo facts, tried in order (comma-separated). Cheaper ones are fine here.
+  OpenRouterFaceModels:
+    Type: String
+    Default: google/gemini-3.5-flash-lite
+    Description: Models that find faces for the blur. Run make test-live before changing this.
 
 Globals:
   Function:
@@ -56,6 +69,9 @@ Globals:
         AI_PROVIDER: !Ref AiProvider
         GEMINI_MODEL: !Ref GeminiModel
         GEMINI_API_KEY_PARAM: !Ref GeminiKeyParam
+        OPENROUTER_API_KEY_PARAM: !Ref OpenRouterKeyParam
+        OPENROUTER_MODELS: !Ref OpenRouterModels
+        OPENROUTER_FACE_MODELS: !Ref OpenRouterFaceModels
 
 Resources:
   ItemCheckFunction:
@@ -74,7 +90,9 @@ Resources:
                 - !Sub arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${NovaModelId}
             - Effect: Allow
               Action: ssm:GetParameter
-              Resource: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${GeminiKeyParam}
+              Resource:
+                - !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${GeminiKeyParam}
+                - !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${OpenRouterKeyParam}
             - Effect: Allow
               Action: kms:Decrypt
               Resource: "*"
@@ -102,7 +120,9 @@ Resources:
                 - !Sub arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${NovaModelId}
             - Effect: Allow
               Action: ssm:GetParameter
-              Resource: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${GeminiKeyParam}
+              Resource:
+                - !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${GeminiKeyParam}
+                - !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${OpenRouterKeyParam}
             - Effect: Allow
               Action: kms:Decrypt
               Resource: "*"
@@ -125,7 +145,9 @@ Resources:
               Resource: "*"
             - Effect: Allow
               Action: ssm:GetParameter
-              Resource: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${GeminiKeyParam}
+              Resource:
+                - !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${GeminiKeyParam}
+                - !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${OpenRouterKeyParam}
             - Effect: Allow
               Action: kms:Decrypt
               Resource: "*"

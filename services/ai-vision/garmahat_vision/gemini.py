@@ -84,7 +84,7 @@ def _post(url: str, body: bytes, key: str, timeout: float) -> Any:
         return json.load(resp)
 
 
-def _shrink(jpeg: bytes) -> bytes:
+def shrink(jpeg: bytes) -> bytes:
     img = Image.open(io.BytesIO(jpeg))
     if max(img.size) <= UPLOAD_EDGE:
         return jpeg
@@ -104,7 +104,7 @@ def generate_json(jpeg: bytes, prompt: str, schema: dict[str, Any]) -> Any:
             "contents": [
                 {
                     "parts": [
-                        {"inline_data": {"mime_type": "image/jpeg", "data": base64.b64encode(_shrink(jpeg)).decode()}},
+                        {"inline_data": {"mime_type": "image/jpeg", "data": base64.b64encode(shrink(jpeg)).decode()}},
                         {"text": prompt},
                     ]
                 }
@@ -150,25 +150,35 @@ def extract_facts[T: BaseModel](jpeg: bytes, prompt: str, model: type[T]) -> T |
     return None
 
 
+class BadFaceBoxes(ValueError):
+    """A face we can't place is a face we can't blur: the whole answer is unusable."""
+
+
+def face_details(answer: Any) -> dict[str, Any]:
+    """``box_2d`` answers to FACES_PROMPT, as Rekognition's DetectFaces response."""
+    if not isinstance(answer, list):
+        raise BadFaceBoxes("face answer is not a list")
+    faces = []
+    for entry in answer:
+        box = entry.get("box_2d") if isinstance(entry, dict) else None
+        if not (isinstance(box, list) and len(box) == 4 and all(isinstance(v, int | float) for v in box)):
+            raise BadFaceBoxes("malformed face box")
+        # Off the 0-1000 scale means the model used another one (pixels, or 0-1): clamping would hide it
+        # and could shrink a face's box to a speck, leaving the face visible. Small overshoots are normal.
+        if not all(-20 <= v <= 1020 for v in box):
+            raise BadFaceBoxes("face box off the 0-1000 scale")
+        ymin, xmin, ymax, xmax = (min(1000.0, max(0.0, float(v))) / 1000 for v in box)
+        if xmax - xmin < 0.002 or ymax - ymin < 0.002:  # e.g. a 0-1 answer rounded to integers
+            raise BadFaceBoxes("degenerate face box")
+        faces.append({"BoundingBox": {"Left": xmin, "Top": ymin, "Width": xmax - xmin, "Height": ymax - ymin}})
+    return {"FaceDetails": faces}
+
+
 class FaceDetector:
     """Rekognition-shaped detect_faces() backed by Gemini, so blur.py needs no other change."""
 
     def detect_faces(self, Image: dict[str, bytes]) -> dict[str, Any]:  # noqa: N803 - boto3's casing
-        answer = generate_json(Image["Bytes"], FACES_PROMPT, FACES_SCHEMA)
-        if not isinstance(answer, list):
-            raise GeminiUnavailable("face answer is not a list")
-        faces = []
-        for entry in answer:
-            box = entry.get("box_2d") if isinstance(entry, dict) else None
-            # A face we can't place is a face we can't blur: treat the whole answer as unusable.
-            if not (isinstance(box, list) and len(box) == 4 and all(isinstance(v, int | float) for v in box)):
-                raise GeminiUnavailable("malformed face box")
-            # Off the 0-1000 scale means the model used another one (pixels, or 0-1): clamping would hide it
-            # and could shrink a face's box to a speck, leaving the face visible. Small overshoots are normal.
-            if not all(-20 <= v <= 1020 for v in box):
-                raise GeminiUnavailable("face box off the 0-1000 scale")
-            ymin, xmin, ymax, xmax = (min(1000.0, max(0.0, float(v))) / 1000 for v in box)
-            if xmax - xmin < 0.002 or ymax - ymin < 0.002:  # e.g. a 0-1 answer rounded to integers
-                raise GeminiUnavailable("degenerate face box")
-            faces.append({"BoundingBox": {"Left": xmin, "Top": ymin, "Width": xmax - xmin, "Height": ymax - ymin}})
-        return {"FaceDetails": faces}
+        try:
+            return face_details(generate_json(Image["Bytes"], FACES_PROMPT, FACES_SCHEMA))
+        except BadFaceBoxes as e:
+            raise GeminiUnavailable(str(e)) from None

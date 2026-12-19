@@ -59,14 +59,28 @@ The account cannot call Bedrock yet (quota 0, support case open), so models sit 
 
 | Setting | Now | When Bedrock is granted |
 |---|---|---|
-| `AI_PROVIDER` (text, photos) | `gemini`: Google AI Studio free tier, `gemini-3.5-flash-lite` then `gemini-3.1-flash-lite` | `bedrock` (Nova) |
-| `EMBED_PROVIDER` (dedup) | `gemini`: describe the blurred photo, embed the description | `titan` (Titan Multimodal) |
+| `AI_PROVIDER` (text, photos) | `gemini` (or `openrouter`, below): Google AI Studio free tier, `gemini-3.5-flash-lite` then `gemini-3.1-flash-lite` | `bedrock` (Nova) |
+| `EMBED_PROVIDER` (dedup) | `gemini` (or `openrouter`): describe the blurred photo, embed the description | `titan` (Titan Multimodal) |
 
 Rules-based logic is the last resort if the provider errors. For voice, the rules parser always
 decides portions and cooking time when it found them (models miscounted both on live audio).
 
 The Gemini key lives in SSM (`/garmahat/gemini_api_key`, SecureString), never in git. Free-tier
 inputs may be used by Google, so only blurred photos and no personal data are ever sent.
+
+### OpenRouter
+Set `AI_PROVIDER=openrouter` and `EMBED_PROVIDER=openrouter` to leave the shared Gemini key and its rate limit.
+- **Key:** SSM SecureString `/garmahat/openrouter_api_key`, or `OPENROUTER_API_KEY` locally.
+- **Default:** `mistral-5-nano`, then `gemini-3.5-flash-lite`. On 20 Dec 2026 it was about 5 times cheaper for text, named
+  every dish in 8 voice notes, and passed the number check on every report (3 runs).
+- **Models:** `OPENROUTER_MODELS`, comma-separated. OpenRouter tries them in order when one is down or rate limited.
+  They must read images, because dedup describes photos with them. Check a cheaper one with `make eval-voice eval-dedup`.
+- **Thinking:** `OPENROUTER_REASONING` (default `minimal`). Dedup has 6 s, so avoid models that think for long.
+- **Privacy:** every request sets `data_collection: deny`, so it only goes to hosts that don't keep our data.
+
+```sh
+make -C services/ai deploy STAGE=dev PARAMS="VectorBucket=<bucket> AiProvider=openrouter EmbedProvider=openrouter"
+```
 
 ## Run
 ```sh

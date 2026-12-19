@@ -34,6 +34,11 @@ def aws_env(monkeypatch: pytest.MonkeyPatch, tmp_path: Any) -> None:
         "GEMINI_API_KEY",
         "GEMINI_API_KEY_PARAM",
         "GEMINI_MODEL",
+        "OPENROUTER_API_KEY",
+        "OPENROUTER_API_KEY_PARAM",
+        "OPENROUTER_MODELS",
+        "OPENROUTER_FACE_MODELS",
+        "OPENROUTER_REASONING",
     ):
         monkeypatch.delenv(k, raising=False)  # a filled-in .env must never reach the offline tests
 

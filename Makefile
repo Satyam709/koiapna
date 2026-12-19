@@ -1,5 +1,5 @@
 # Garmahat root Makefile. Each folder owns its own Makefile with at least `test`.
-FOLDERS := contracts services/core services/ai services/ai-vision web sim data
+FOLDERS := contracts services/core services/ai services/ai-vision integration web sim data
 STAGE ?= dev
 REGION ?= ap-southeast-2
 SAM ?= sam
@@ -25,7 +25,7 @@ mock:                       ## Prism mock of the API on :4010 (for web and sim)
 	$(MAKE) -C contracts mock
 
 lint-infra:
-	.venv/bin/cfn-lint --ignore-checks W3002 -- infra/shared.yaml services/core/template.yaml
+	.venv/bin/cfn-lint --ignore-checks W3002 -- infra/shared.yaml services/core/template.yaml services/ai/template.yaml services/ai-vision/template.yaml
 
 deploy-shared:              ## deploy garmahat-shared-$(STAGE) (needs AWS credentials)
 	$(SAM) deploy --template-file infra/shared.yaml --stack-name garmahat-shared-$(STAGE) \
