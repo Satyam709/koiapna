@@ -1,0 +1,118 @@
+{
+  "Comment": "One execution per task: ask up to 3 volunteers for 180 s each, then escalate. Food expires at its deadline.",
+  "StartAt": "PickCandidate",
+  "States": {
+    "PickCandidate": {
+      "Comment": "Re-reads the task and decides what happens next.",
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${WorkflowFunctionArn}",
+        "Payload": { "step": "pick", "task_id.$": "$.task_id" }
+      },
+      "ResultSelector": {
+        "outcome.$": "$.Payload.outcome",
+        "wait_seconds.$": "$.Payload.wait_seconds",
+        "volunteer_id.$": "$.Payload.volunteer_id",
+        "eta_minutes.$": "$.Payload.eta_minutes"
+      },
+      "ResultPath": "$.next",
+      "Retry": [{ "ErrorEquals": ["States.ALL"], "IntervalSeconds": 1, "MaxAttempts": 5, "BackoffRate": 2 }],
+      "Next": "WhatNext"
+    },
+    "WhatNext": {
+      "Type": "Choice",
+      "Choices": [
+        { "Variable": "$.next.outcome", "StringEquals": "offer", "Next": "OfferAndWait" },
+        { "Variable": "$.next.outcome", "StringEquals": "in_progress", "Next": "WaitForDelivery" },
+        { "Variable": "$.next.outcome", "StringEquals": "too_late", "Next": "ExpireFood" },
+        { "Variable": "$.next.outcome", "StringEquals": "exhausted", "Next": "EscalateToCoordinator" }
+      ],
+      "Default": "Done"
+    },
+    "OfferAndWait": {
+      "Comment": "Sends the offer, then sleeps until the volunteer answers (claim or decline) or time runs out.",
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke.waitForTaskToken",
+      "Parameters": {
+        "FunctionName": "${WorkflowFunctionArn}",
+        "Payload": {
+          "step": "offer",
+          "task_id.$": "$.task_id",
+          "volunteer_id.$": "$.next.volunteer_id",
+          "eta_minutes.$": "$.next.eta_minutes",
+          "token.$": "$$.Task.Token"
+        }
+      },
+      "TimeoutSecondsPath": "$.next.wait_seconds",
+      "ResultPath": "$.answer",
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "OfferTimedOut" }],
+      "Next": "PickCandidate"
+    },
+    "OfferTimedOut": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${WorkflowFunctionArn}",
+        "Payload": {
+          "step": "timeout",
+          "task_id.$": "$.task_id",
+          "volunteer_id.$": "$.next.volunteer_id"
+        }
+      },
+      "ResultPath": null,
+      "Retry": [{ "ErrorEquals": ["States.ALL"], "IntervalSeconds": 1, "MaxAttempts": 5, "BackoffRate": 2 }],
+      "Next": "PickCandidate"
+    },
+    "WaitForDelivery": {
+      "Comment": "Claimed or on the way: sleeps until pickup, delivery, release or cancellation.",
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke.waitForTaskToken",
+      "Parameters": {
+        "FunctionName": "${WorkflowFunctionArn}",
+        "Payload": { "step": "wait", "task_id.$": "$.task_id", "token.$": "$$.Task.Token" }
+      },
+      "TimeoutSecondsPath": "$.next.wait_seconds",
+      "ResultPath": "$.answer",
+      "Catch": [{ "ErrorEquals": ["States.ALL"], "ResultPath": "$.error", "Next": "Overdue" }],
+      "Next": "PickCandidate"
+    },
+    "Overdue": {
+      "Comment": "Unsafe food expires; a task nobody picked up goes back on offer.",
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${WorkflowFunctionArn}",
+        "Payload": { "step": "overdue", "task_id.$": "$.task_id" }
+      },
+      "ResultPath": null,
+      "Retry": [{ "ErrorEquals": ["States.ALL"], "IntervalSeconds": 1, "MaxAttempts": 5, "BackoffRate": 2 }],
+      "Next": "PickCandidate"
+    },
+    "EscalateToCoordinator": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${WorkflowFunctionArn}",
+        "Payload": { "step": "escalate", "task_id.$": "$.task_id" }
+      },
+      "ResultPath": null,
+      "Retry": [{ "ErrorEquals": ["States.ALL"], "IntervalSeconds": 1, "MaxAttempts": 5, "BackoffRate": 2 }],
+      "Next": "Escalated"
+    },
+    "ExpireFood": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "${WorkflowFunctionArn}",
+        "Payload": { "step": "expire", "task_id.$": "$.task_id" }
+      },
+      "ResultPath": null,
+      "Retry": [{ "ErrorEquals": ["States.ALL"], "IntervalSeconds": 1, "MaxAttempts": 5, "BackoffRate": 2 }],
+      "Next": "Expired"
+    },
+    "Escalated": { "Type": "Succeed" },
+    "Expired": { "Type": "Succeed" },
+    "Done": { "Type": "Succeed" }
+  }
+}
