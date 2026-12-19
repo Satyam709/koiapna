@@ -1,3 +1,5 @@
+import { layoutMarkers } from './markerLayout'
+import { Panel, Button } from '../ui/Kit'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import type { Map as MapLibre, Marker } from 'maplibre-gl'
@@ -90,9 +92,20 @@ function Canvas({ points, selected, select, copy }: {
       marker.setLngLat([p.lng, p.lat])
       bounds.extend([p.lng,p.lat])
     }
+    const fit = () => {
+      if (valid.length) map.fitBounds(bounds, { padding: 48, duration: 0, maxZoom: 14 })
+    }
     if (valid.length && !fitted.current) {
-      map.fitBounds(bounds, { padding: 48, duration: 0, maxZoom: 14 })
+      fit()
       fitted.current = true
+    }
+    const arrange = () => layoutMarkers(map, markers.current.values())
+    arrange()
+    map.on('moveend', arrange)
+    map.on('resize', fit)
+    return () => {
+      map.off('moveend', arrange)
+      map.off('resize', fit)
     }
   }, [map, points, select, selected, copy, failed])
   useEffect(() => {
@@ -121,13 +134,13 @@ export function MapView({ state, copy }: { state: Snapshot; copy: Copy }) {
   const t = copy.desk
   const points = useMemo(() => locations(state, copy, layer), [state,copy,layer])
   const current = points.find(p => p.id === selected)
-  return <article className="panel">
+  return <Panel className="map-panel">
     <div className="row"><h2>{t.map}</h2>
       <label>{t.layer}<select value={layer} onChange={e => { setLayer(e.target.value as Layer); select('') }}>
         <option value="">{copy.food.all}</option>
         {Object.entries(t.layers).map(([k,v]) => k !== 'hotspots' || state.cold_night ? <option key={k} value={k}>{v}</option> : null)}
       </select></label>
-      {(configured || mockMode) && <button aria-pressed={list} onClick={() => setList(!list)}>{t.list}</button>}
+      {(configured || mockMode) && <Button icon="list" aria-pressed={list} onClick={() => setList(!list)}>{t.list}</Button>}
     </div>
     {layer === 'mismatch' && <p>{t.comparison}</p>}
     {layer === 'hotspots' && <p>{t.areas}</p>}
@@ -137,16 +150,18 @@ export function MapView({ state, copy }: { state: Snapshot; copy: Copy }) {
       {current.until && <Countdown iso={current.until} />}
       {current.link && <> · <Link to={current.link}>{t.details}</Link></>}
     </div>}
-    {!list && (configured || mockMode) && points.some(validLocation) ?
-      <Canvas key={layer + copy.language} points={points} copy={copy} selected={selected} select={select} /> :
-      !configured && !mockMode && <p>{t.fallback}</p>}
-    <small>{mockMode && !list ? t.sample : t.credit}</small>
-    <div className="places" role="group" aria-label={t.map + " · " + t.list}>
-      {points.map(p => <button key={p.id} aria-pressed={selected === p.id} onClick={() => select(p.id)}>
-        <span className={'legend ' + p.layer}>{t.layers[p.layer]}</span> {p.label}
-        <span>{p.info}{p.until && <Countdown iso={p.until} />}</span>
-        <span>{validLocation(p) ? p.lat + ', ' + p.lng : t.location}</span>
-      </button>)}
+    <div className="locations">
+      {!list && (configured || mockMode) && points.some(validLocation) ?
+        <Canvas key={layer + copy.language} points={points} copy={copy} selected={selected} select={select} /> :
+        !configured && !mockMode && <p>{t.fallback}</p>}
+      <div className="places" role="group" aria-label={t.map + " · " + t.list}>
+        {points.map(p => <button key={p.id} aria-pressed={selected === p.id} onClick={() => select(p.id)}>
+          <span className={'legend ' + p.layer}>{t.layers[p.layer]}</span> {p.label}
+          <span>{p.info}{p.until && <Countdown iso={p.until} />}</span>
+          <span>{validLocation(p) ? p.lat + ', ' + p.lng : t.location}</span>
+        </button>)}
+      </div>
     </div>
-  </article>
+    <small>{mockMode && !list ? t.sample : t.credit}</small>
+  </Panel>
 }

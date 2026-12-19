@@ -1,3 +1,4 @@
+import { Icon } from '../../ui/Kit'
 import { useEffect, useRef, useState } from 'react'
 import { IMAGE_CONTENT_TYPES } from '../../../../contracts/ts/constants'
 import type { Copy } from '../../lib/i18n'
@@ -90,7 +91,7 @@ export function ReportForm({ copy, onSuccess }: { copy: Copy; onSuccess: (report
         <p className="photo-hint" id="report-formats">{p.formats}</p>
         <div className="photo-actions">
           {[true, false].map(camera => <label key={String(camera)}>
-            {camera ? p.camera : image ? p.replace : p.gallery}
+            <Icon name={camera ? 'camera' : 'photo'} />{camera ? p.camera : image ? p.replace : p.gallery}
             <input type="file" aria-describedby="report-formats" accept={IMAGE_CONTENT_TYPES.join(',')} capture={camera ? 'environment' : undefined}
               onChange={e => {
                 const file = e.target.files?.[0]

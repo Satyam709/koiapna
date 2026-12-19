@@ -1,3 +1,4 @@
+import { Badge, Icon, StepMeter } from '../../ui/Kit'
 import { useEffect, useReducer, useRef } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import type { Copy, Language } from '../../lib/i18n'
@@ -70,11 +71,11 @@ export function GiveWarmth({ copy, language, onCreated }: {
   }, [check, saving])
 
   return <main className="donation">
-    {mockMode && <small>{copy.journey.demo}</small>}
+    {mockMode && <Badge>{copy.journey.demo}</Badge>}
     {index > 1 && state.status === 'preview' && <p>{labels.preview}</p>}
     <h1>{labels.title}</h1>
     <div className="donation-card">
-      <small>{labels.step} {index + 1} / {steps.length}</small>
+      <StepMeter label={labels.step} current={index + 1} total={steps.length} />
       <h2 ref={heading} tabIndex={-1}>{screen.title}</h2>
       {state.status === 'checked' ? <>
         <p role="status">{labels.photo.complete}</p>
@@ -93,7 +94,7 @@ export function GiveWarmth({ copy, language, onCreated }: {
         ? <button onClick={() => dispatch({ type: 'preview', step: previous })}>{labels.back}</button>
         : <Link to="/">{copy.home}</Link>}
       {next
-        ? <button onClick={() => dispatch({ type: 'preview', step: next })}>{labels.next}</button>
+        ? <button className="primary" onClick={() => dispatch({ type: 'preview', step: next })}>{labels.next}<Icon name="arrow" size={17} /></button>
         : <button onClick={() => dispatch({ type: 'reset' })}>{labels.restart}</button>}
     </nav>}
   </main>

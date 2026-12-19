@@ -80,3 +80,32 @@ for (const width of [360, 768, 1280]) {
     }
   })
 }
+
+test('mobile navigation opens by keyboard, restores focus and navigates in Hindi', async ({ page }) => {
+  await page.goto('/')
+  const menu = page.getByRole('button', { name: 'Menu' })
+  await menu.press('Enter')
+  const drawer = page.getByRole('dialog')
+  await expect(drawer.getByRole('button', { name: 'Close' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(menu).toBeFocused()
+  await page.getByRole('button', { name: 'हिन्दी' }).click()
+  await page.getByRole('button', { name: 'मेन्यू' }).click()
+  await drawer.getByRole('link', { name: 'भोजन बचाएँ' }).press('Enter')
+  await expect(drawer).toBeHidden()
+  await expect(page.locator('main h1')).toHaveText('भोजन बचाएँ')
+  await expect(page.locator('main h1')).toBeFocused()
+})
+
+test('coordinator location rows fit their contents at supported widths', async ({ page }) => {
+  await page.goto('/coordinator')
+  const records = page.locator('.places button')
+  await expect(records.first()).toBeVisible()
+  for (const width of [360, 768, 1280, 1600]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.evaluate(() => document.fonts.ready)
+    expect(await records.evaluateAll(rows => rows.every(row =>
+      row.scrollHeight <= row.clientHeight + 1 && row.scrollWidth <= row.clientWidth + 1
+    )), String(width)).toBe(true)
+  }
+})

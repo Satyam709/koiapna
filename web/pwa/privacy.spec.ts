@@ -31,7 +31,7 @@ test('production worker caches only the shell and serves it offline without priv
     expect(token).toBeNull()
     const resource = new URL(url!)
     expect(resource.origin).toBe(baseURL)
-    expect(resource.pathname).toMatch(/^\/(index\.html|manifest\.webmanifest|registerSW\.js|mark\.svg|icon-(192|512)\.png|assets\/[\w-]+\.(css|js))$/)
+    expect(resource.pathname).toMatch(/^\/(index\.html|manifest\.webmanifest|registerSW\.js|mark\.svg|icon-(192|512)\.png|assets\/(?:[\w-]+\.(css|js)|warmth-[\w-]+\.webp|(?:lora|dm-sans|noto-sans-devanagari)-[\w-]+\.woff2))$/)
     expect([...resource.searchParams.keys()].every(k => k === '__WB_REVISION__')).toBe(true)
   }
   expect(await page.evaluate(() => JSON.stringify([localStorage, sessionStorage]))).not.toContain('only-in-memory')

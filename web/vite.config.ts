@@ -32,7 +32,7 @@ export default defineConfig({
     workbox: {
       // Precache only the built shell. API, media and map requests stay network-only.
       cleanupOutdatedCaches: true,
-      globPatterns: ['index.html', 'assets/*.{js,css}', 'mark.svg', 'registerSW.js'],
+      globPatterns: ['index.html', 'assets/*.{js,css,woff2,webp}', 'mark.svg', 'registerSW.js'],
       globIgnores: ['**/mockServiceWorker.js', '**/maplibre-gl-*'],
       navigateFallback: 'index.html',
       navigateFallbackAllowlist: [
