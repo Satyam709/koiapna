@@ -18,6 +18,8 @@ How it works, and what is live today: [docs/architecture.md](./docs/architecture
 
 Screenshots use fictional sample data.
 
+<img src="./docs/images/screens/home-desktop.png" width="820" alt="Home page on desktop">
+
 | Home | Give warmth | Street report | Volunteer |
 |---|---|---|---|
 | <img src="./docs/images/screens/home-en.png" width="200" alt="Home, English"> | <img src="./docs/images/screens/give-warmth-en.png" width="200" alt="Give warmth, English"> | <img src="./docs/images/screens/street-report-en.png" width="200" alt="Street report, English"> | <img src="./docs/images/screens/volunteer-en.png" width="200" alt="Volunteer task, English"> |
