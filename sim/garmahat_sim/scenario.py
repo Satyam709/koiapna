@@ -52,6 +52,7 @@ class Report(BaseModel):
     lat: float
     lng: float
     repeat_of: str | None = None  # scenario truth: same person as an earlier report
+    photo: str  # file in garmahat_sim/photos/; a repeat sends its original's photo
 
 
 class FoodSpec(BaseModel):
@@ -100,6 +101,41 @@ class Scenario(BaseModel):
             "collection_points": len(self.collection_points),
             "vans": len(self.vans),
         }
+
+
+# AI-generated street scenes (from services/ai/eval/golden/dedup): one adult each, no faces, no child-size
+# bundles (a child alert would go to the team on every replay). Few photos: each costs AI calls to record.
+PHOTOS = (
+    "street_shutter.jpg",
+    "street_temple_wall.jpg",
+    "street_footbridge.jpg",
+    "street_metro_pillar.jpg",
+    "street_bench_no_blanket.jpg",
+)
+PHOTO_DIR = Path(__file__).resolve().parent / "photos"
+# Two different people must never share a photo inside the merge window (150 m, 45 min), or dedup would
+# merge them: keep a margin on both.
+PHOTO_APART_M, PHOTO_APART_MIN = 300, 60
+
+
+def metres(a_lat: float, a_lng: float, b_lat: float, b_lng: float) -> float:
+    dy = (a_lat - b_lat) * 111_320
+    dx = (a_lng - b_lng) * 111_320 * math.cos(math.radians((a_lat + b_lat) / 2))
+    return math.hypot(dx, dy)
+
+
+def _photo_for(i: int, lat: float, lng: float, t: int, earlier: list[Report]) -> str:
+    """Round-robin, skipping a photo already used by a different person close in place and time.
+    Uses no random numbers, so the rest of the scenario is the same as before photos existed."""
+    for step in range(len(PHOTOS)):
+        name = PHOTOS[(i + step) % len(PHOTOS)]
+        clash = any(
+            r.photo == name and abs(r.t - t) <= PHOTO_APART_MIN and metres(lat, lng, r.lat, r.lng) <= PHOTO_APART_M
+            for r in earlier
+        )
+        if not clash:
+            return name
+    raise ValueError(f"no photo free near {lat},{lng} at t={t}: add photos or spread the reports")
 
 
 def _near(rng: random.Random, lat: float, lng: float, max_m: float) -> tuple[float, float]:
@@ -217,11 +253,14 @@ def generate(seed: int = 42, size: str = "full") -> Scenario:
     reports: list[Report] = []
     for i in range(z["distinct"]):
         lat, lng = round(rng.uniform(28.53, 28.62), 6), round(rng.uniform(77.19, 77.26), 6)
-        reports.append(Report(key=f"rep_{i + 1:02d}", t=rng.randint(min(5, late_t), late_t), lat=lat, lng=lng))
+        t = rng.randint(min(5, late_t), late_t)
+        photo = _photo_for(i, lat, lng, t, reports)
+        reports.append(Report(key=f"rep_{i + 1:02d}", t=t, lat=lat, lng=lng, photo=photo))
     for j, orig in enumerate(rng.sample(reports, z["repeats"])):
         lat, lng = _near(rng, orig.lat, orig.lng, 120)
         t = min(orig.t + rng.randint(2, 30), late_t)
-        reports.append(Report(key=f"rep_{z['distinct'] + j + 1:02d}", t=t, lat=lat, lng=lng, repeat_of=orig.key))
+        reports.append(Report(key=f"rep_{z['distinct'] + j + 1:02d}", t=t, lat=lat, lng=lng, repeat_of=orig.key,
+                              photo=orig.photo))  # fmt: skip
     reports.sort(key=lambda r: r.t)
 
     return Scenario(

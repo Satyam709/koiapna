@@ -15,6 +15,9 @@ build-backend = "setuptools.build_meta"
 [tool.setuptools]
 packages = ["garmahat_sim"]
 
+[tool.setuptools.package-data]
+garmahat_sim = ["photos/*.jpg"]
+
 [tool.ruff]
 line-length = 120
 target-version = "py312"

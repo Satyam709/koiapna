@@ -186,7 +186,7 @@ class Replay:
             elif f.expect == "too_late":
                 self.result.errors.append(f"{f.key} should have been refused as too late")
         for r in (r for r in self.sc.reports if r.t == self.t):
-            report = self.call("POST", "/reports", {"lat": r.lat, "lng": r.lng}, photo=True, key=self.key(r.key))
+            report = self.call("POST", "/reports", {"lat": r.lat, "lng": r.lng}, photo=r.photo, key=self.key(r.key))
             if report.ok and isinstance(report.data.get("case"), dict):
                 self.remember(report.data["case"].get("case_id"), r.key)
 

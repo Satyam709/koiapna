@@ -10,12 +10,25 @@ from __future__ import annotations
 import base64
 import json
 from dataclasses import dataclass
+from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, Protocol
 
 from garmahat_contracts.fixtures import FIXTURES_DIR
 
-PHOTO = (FIXTURES_DIR / "media" / "blanket.jpg").read_bytes()
+PHOTO = (FIXTURES_DIR / "media" / "blanket.jpg").read_bytes()  # item checks: a donated blanket
+STREET_PHOTOS = Path(__file__).resolve().parent / "photos"
+
+
+def photo_bytes(photo: bool | str) -> bytes:
+    """``True``: the donated-blanket photo. A file name: that street photo from ``garmahat_sim/photos``."""
+    if isinstance(photo, str):
+        if "/" in photo or "\\" in photo or photo.startswith("."):
+            raise ValueError(f"bad photo name {photo!r}")
+        return (STREET_PHOTOS / photo).read_bytes()
+    return PHOTO
+
+
 CONTEXT = SimpleNamespace(
     function_name="replay", memory_limit_in_mb=1024, invoked_function_arn="arn:replay", aws_request_id="replay"
 )
@@ -54,7 +67,7 @@ class Transport(Protocol):
         body: Any = None,
         who: Claims | None = None,
         *,
-        photo: bool = False,
+        photo: bool | str = False,
         key: str | None = None,
         query: dict[str, str] | None = None,
     ) -> Reply: ...
@@ -112,7 +125,7 @@ class Http:
         body: Any = None,
         who: Claims | None = None,
         *,
-        photo: bool = False,
+        photo: bool | str = False,
         key: str | None = None,
         query: dict[str, str] | None = None,
     ) -> Reply:
@@ -128,7 +141,7 @@ class Http:
             ]
             head = '--replayb\r\nContent-Disposition: form-data; name="image"; filename="p.jpg"\r\n'
             head += "Content-Type: image/jpeg\r\n\r\n"
-            data = "".join(parts).encode() + head.encode() + PHOTO + b"\r\n--replayb--\r\n"
+            data = "".join(parts).encode() + head.encode() + photo_bytes(photo) + b"\r\n--replayb--\r\n"
         if key:
             headers["Idempotency-Key"] = key
         if who:
@@ -157,7 +170,7 @@ class InProcess:
         body: Any = None,
         who: Claims | None = None,
         *,
-        photo: bool = False,
+        photo: bool | str = False,
         key: str | None = None,
         query: dict[str, str] | None = None,
     ) -> Reply:
@@ -173,7 +186,7 @@ class InProcess:
             ]
             head = '--replayb\r\nContent-Disposition: form-data; name="image"; filename="p.jpg"\r\n'
             head += "Content-Type: image/jpeg\r\n\r\n"
-            raw = "".join(parts).encode() + head.encode() + PHOTO + b"\r\n--replayb--\r\n"
+            raw = "".join(parts).encode() + head.encode() + photo_bytes(photo) + b"\r\n--replayb--\r\n"
         if key:
             headers["Idempotency-Key"] = key
         event = {

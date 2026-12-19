@@ -633,420 +633,480 @@
    "t": 10,
    "lat": 28.581271,
    "lng": 77.230524,
-   "repeat_of": null
+   "repeat_of": null,
+   "photo": "street_shutter.jpg"
   },
   {
    "key": "rep_27",
    "t": 12,
    "lat": 28.612745,
    "lng": 77.227179,
-   "repeat_of": null
+   "repeat_of": null,
+   "photo": "street_temple_wall.jpg"
   },
   {
    "key": "rep_38",
    "t": 14,
    "lat": 28.619861,
    "lng": 77.259727,
-   "repeat_of": null
+   "repeat_of": null,
+   "photo": "street_footbridge.jpg"
   },
   {
    "key": "rep_16",
    "t": 16,
    "lat": 28.619935,
    "lng": 77.248522,
-   "repeat_of": null
+   "repeat_of": null,
+   "photo": "street_shutter.jpg"
   },
   {
    "key": "rep_39",
    "t": 21,
    "lat": 28.578387,
    "lng": 77.225412,
-   "repeat_of": null
+   "repeat_of": null,
+   "photo": "street_metro_pillar.jpg"
   },
   {
    "key": "rep_17",
    "t": 26,
    "lat": 28.613373,
    "lng": 77.249409,
-   "repeat_of": null
+   "repeat_of": null,
+   "photo": "street_temple_wall.jpg"
   },
   {
    "key": "rep_28",
    "t": 28,
    "lat": 28.61647,
    "lng": 77.195608,
-   "repeat_of": null
+   "repeat_of": null,
+   "photo": "street_footbridge.jpg"
   },
   {
    "key": "rep_11",
    "t": 29,
    "lat": 28.602053,
    "lng": 77.197649,
-   "repeat_of": null
+   "repeat_of": null,
+   "photo": "street_shutter.jpg"
   },
   {
    "key": "rep_23",
    "t": 29,
    "lat": 28.589568,
    "lng": 77.224067,
-   "repeat_of": null
+   "repeat_of": null,
+   "photo": "street_footbridge.jpg"
   },
   {
    "key": "rep_47",
    "t": 29,
    "lat": 28.613708,
    "lng": 77.248709,
-   "repeat_of": "rep_17"
+   "repeat_of": "rep_17",
+   "photo": "street_temple_wall.jpg"
   },
   {
    "key": "rep_01",
    "t": 34,
    "lat": 28.536389,
    "lng": 77.234177,
-   "repeat_of": null
+   "repeat_of": null,
+   "photo": "street_shutter.jpg"
   },
   {
    "key": "rep_34",
    "t": 35,
    "lat": 28.548383,
    "lng": 77.240133,
-   "repeat_of": null
+   "repeat_of": null,
+   "photo": "street_metro_pillar.jpg"
   },
   {
    "key": "rep_33",
    "t": 38,
    "lat": 28.58087,
    "lng": 77.212146,
-   "repeat_of": null
+   "repeat_of": null,
+   "photo": "street_footbridge.jpg"
   },
   {
    "key": "rep_44",
    "t": 43,
    "lat": 28.530704,
    "lng": 77.247197,
-   "repeat_of": null
+   "repeat_of": null,
+   "photo": "street_metro_pillar.jpg"
   },
   {
    "key": "rep_25",
    "t": 45,
    "lat": 28.596216,
    "lng": 77.194267,
-   "repeat_of": null
+   "repeat_of": null,
+   "photo": "street_bench_no_blanket.jpg"
   },
   {
    "key": "rep_02",
    "t": 47,
    "lat": 28.536066,
    "lng": 77.192199,
-   "repeat_of": null
+   "repeat_of": null,
+   "photo": "street_temple_wall.jpg"
   },
   {
    "key": "rep_10",
    "t": 48,
    "lat": 28.538858,
    "lng": 77.218183,
-   "repeat_of": null
+   "repeat_of": null,
+   "photo": "street_bench_no_blanket.jpg"
   },
   {
    "key": "rep_19",
    "t": 53,
    "lat": 28.566094,
    "lng": 77.194104,
-   "repeat_of": null
+   "repeat_of": null,
+   "photo": "street_metro_pillar.jpg"
   },
   {
    "key": "rep_06",
    "t": 57,
    "lat": 28.55187,
    "lng": 77.223108,
-   "repeat_of": null
+   "repeat_of": null,
+   "photo": "street_shutter.jpg"
   },
   {
    "key": "rep_12",
    "t": 59,
    "lat": 28.547119,
    "lng": 77.221403,
-   "repeat_of": null
+   "repeat_of": null,
+   "photo": "street_temple_wall.jpg"
   },
   {
    "key": "rep_58",
    "t": 59,
    "lat": 28.580073,
    "lng": 77.212752,
-   "repeat_of": "rep_33"
+   "repeat_of": "rep_33",
+   "photo": "street_footbridge.jpg"
   },
   {
    "key": "rep_07",
    "t": 60,
    "lat": 28.547137,
    "lng": 77.196785,
-   "repeat_of": null
+   "repeat_of": null,
+   "photo": "street_temple_wall.jpg"
   },
   {
    "key": "rep_41",
    "t": 61,
    "lat": 28.551986,
    "lng": 77.209949,
-   "repeat_of": null
+   "repeat_of": null,
+   "photo": "street_shutter.jpg"
   },
   {
    "key": "rep_57",
    "t": 62,
    "lat": 28.530259,
    "lng": 77.247861,
-   "repeat_of": "rep_44"
+   "repeat_of": "rep_44",
+   "photo": "street_metro_pillar.jpg"
   },
   {
    "key": "rep_05",
    "t": 65,
    "lat": 28.614196,
    "lng": 77.229973,
-   "repeat_of": null
+   "repeat_of": null,
+   "photo": "street_bench_no_blanket.jpg"
   },
   {
    "key": "rep_53",
    "t": 68,
    "lat": 28.565691,
    "lng": 77.193947,
-   "repeat_of": "rep_19"
+   "repeat_of": "rep_19",
+   "photo": "street_metro_pillar.jpg"
   },
   {
    "key": "rep_26",
    "t": 69,
    "lat": 28.535145,
    "lng": 77.230892,
-   "repeat_of": null
+   "repeat_of": null,
+   "photo": "street_shutter.jpg"
   },
   {
    "key": "rep_43",
    "t": 72,
    "lat": 28.618547,
    "lng": 77.246497,
-   "repeat_of": null
+   "repeat_of": null,
+   "photo": "street_footbridge.jpg"
   },
   {
    "key": "rep_51",
    "t": 72,
    "lat": 28.539009,
    "lng": 77.218121,
-   "repeat_of": "rep_10"
+   "repeat_of": "rep_10",
+   "photo": "street_bench_no_blanket.jpg"
   },
   {
    "key": "rep_22",
    "t": 76,
    "lat": 28.616159,
    "lng": 77.25968,
-   "repeat_of": null
+   "repeat_of": null,
+   "photo": "street_temple_wall.jpg"
   },
   {
    "key": "rep_49",
    "t": 76,
    "lat": 28.547695,
    "lng": 77.197807,
-   "repeat_of": "rep_07"
+   "repeat_of": "rep_07",
+   "photo": "street_temple_wall.jpg"
   },
   {
    "key": "rep_24",
    "t": 79,
    "lat": 28.556704,
    "lng": 77.25781,
-   "repeat_of": null
+   "repeat_of": null,
+   "photo": "street_metro_pillar.jpg"
   },
   {
    "key": "rep_32",
    "t": 79,
    "lat": 28.585744,
    "lng": 77.219346,
-   "repeat_of": null
+   "repeat_of": null,
+   "photo": "street_temple_wall.jpg"
   },
   {
    "key": "rep_55",
    "t": 79,
    "lat": 28.617152,
    "lng": 77.25948,
-   "repeat_of": "rep_22"
+   "repeat_of": "rep_22",
+   "photo": "street_temple_wall.jpg"
   },
   {
    "key": "rep_42",
    "t": 83,
    "lat": 28.605037,
    "lng": 77.239248,
-   "repeat_of": null
+   "repeat_of": null,
+   "photo": "street_temple_wall.jpg"
   },
   {
    "key": "rep_37",
    "t": 84,
    "lat": 28.614216,
    "lng": 77.190652,
-   "repeat_of": null
+   "repeat_of": null,
+   "photo": "street_temple_wall.jpg"
   },
   {
    "key": "rep_09",
    "t": 87,
    "lat": 28.595617,
    "lng": 77.237136,
-   "repeat_of": null
+   "repeat_of": null,
+   "photo": "street_metro_pillar.jpg"
   },
   {
    "key": "rep_35",
    "t": 87,
    "lat": 28.553905,
    "lng": 77.199161,
-   "repeat_of": null
+   "repeat_of": null,
+   "photo": "street_bench_no_blanket.jpg"
   },
   {
    "key": "rep_15",
    "t": 88,
    "lat": 28.607037,
    "lng": 77.196854,
-   "repeat_of": null
+   "repeat_of": null,
+   "photo": "street_bench_no_blanket.jpg"
   },
   {
    "key": "rep_59",
    "t": 88,
    "lat": 28.586476,
    "lng": 77.218926,
-   "repeat_of": "rep_32"
+   "repeat_of": "rep_32",
+   "photo": "street_temple_wall.jpg"
   },
   {
    "key": "rep_03",
    "t": 90,
    "lat": 28.536377,
    "lng": 77.20666,
-   "repeat_of": null
+   "repeat_of": null,
+   "photo": "street_footbridge.jpg"
   },
   {
    "key": "rep_46",
    "t": 91,
    "lat": 28.596174,
    "lng": 77.236217,
-   "repeat_of": "rep_09"
+   "repeat_of": "rep_09",
+   "photo": "street_metro_pillar.jpg"
   },
   {
    "key": "rep_56",
    "t": 93,
    "lat": 28.614458,
    "lng": 77.191726,
-   "repeat_of": "rep_37"
+   "repeat_of": "rep_37",
+   "photo": "street_temple_wall.jpg"
   },
   {
    "key": "rep_21",
    "t": 94,
    "lat": 28.600662,
    "lng": 77.209967,
-   "repeat_of": null
+   "repeat_of": null,
+   "photo": "street_shutter.jpg"
   },
   {
    "key": "rep_04",
    "t": 97,
    "lat": 28.573687,
    "lng": 77.227746,
-   "repeat_of": null
+   "repeat_of": null,
+   "photo": "street_metro_pillar.jpg"
   },
   {
    "key": "rep_36",
    "t": 101,
    "lat": 28.557,
    "lng": 77.212132,
-   "repeat_of": null
+   "repeat_of": null,
+   "photo": "street_shutter.jpg"
   },
   {
    "key": "rep_50",
    "t": 103,
    "lat": 28.556448,
    "lng": 77.212439,
-   "repeat_of": "rep_36"
+   "repeat_of": "rep_36",
+   "photo": "street_shutter.jpg"
   },
   {
    "key": "rep_20",
    "t": 105,
    "lat": 28.530194,
    "lng": 77.21733,
-   "repeat_of": null
+   "repeat_of": null,
+   "photo": "street_bench_no_blanket.jpg"
   },
   {
    "key": "rep_08",
    "t": 115,
    "lat": 28.561887,
    "lng": 77.218777,
-   "repeat_of": null
+   "repeat_of": null,
+   "photo": "street_footbridge.jpg"
   },
   {
    "key": "rep_14",
    "t": 115,
    "lat": 28.613094,
    "lng": 77.221019,
-   "repeat_of": null
+   "repeat_of": null,
+   "photo": "street_metro_pillar.jpg"
   },
   {
    "key": "rep_18",
    "t": 115,
    "lat": 28.566577,
    "lng": 77.223695,
-   "repeat_of": null
+   "repeat_of": null,
+   "photo": "street_footbridge.jpg"
   },
   {
    "key": "rep_29",
    "t": 115,
    "lat": 28.536167,
    "lng": 77.194757,
-   "repeat_of": null
+   "repeat_of": null,
+   "photo": "street_metro_pillar.jpg"
   },
   {
    "key": "rep_13",
    "t": 116,
    "lat": 28.546514,
    "lng": 77.222384,
-   "repeat_of": null
+   "repeat_of": null,
+   "photo": "street_footbridge.jpg"
   },
   {
    "key": "rep_40",
    "t": 117,
    "lat": 28.613993,
    "lng": 77.25166,
-   "repeat_of": null
+   "repeat_of": null,
+   "photo": "street_bench_no_blanket.jpg"
   },
   {
    "key": "rep_45",
    "t": 117,
    "lat": 28.613858,
    "lng": 77.197251,
-   "repeat_of": null
+   "repeat_of": null,
+   "photo": "street_bench_no_blanket.jpg"
   },
   {
    "key": "rep_30",
    "t": 118,
    "lat": 28.551168,
    "lng": 77.198392,
-   "repeat_of": null
+   "repeat_of": null,
+   "photo": "street_bench_no_blanket.jpg"
   },
   {
    "key": "rep_48",
    "t": 120,
    "lat": 28.561893,
    "lng": 77.218722,
-   "repeat_of": "rep_08"
+   "repeat_of": "rep_08",
+   "photo": "street_footbridge.jpg"
   },
   {
    "key": "rep_52",
    "t": 120,
    "lat": 28.565638,
    "lng": 77.22338,
-   "repeat_of": "rep_18"
+   "repeat_of": "rep_18",
+   "photo": "street_footbridge.jpg"
   },
   {
    "key": "rep_54",
    "t": 120,
    "lat": 28.613031,
    "lng": 77.221207,
-   "repeat_of": "rep_14"
+   "repeat_of": "rep_14",
+   "photo": "street_metro_pillar.jpg"
   },
   {
    "key": "rep_60",
    "t": 120,
    "lat": 28.614786,
    "lng": 77.197092,
-   "repeat_of": "rep_45"
+   "repeat_of": "rep_45",
+   "photo": "street_bench_no_blanket.jpg"
   }
  ],
  "food": [

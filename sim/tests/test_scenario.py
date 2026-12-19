@@ -62,3 +62,25 @@ def test_outreach_vans_carry_enough_kit_for_every_report() -> None:
 def test_roll_and_pick_are_deterministic() -> None:
     assert roll(42, "tsk_1", "vol_1") == roll(42, "tsk_1", "vol_1") != roll(43, "tsk_1", "vol_1")
     assert pick({"a": 0.5, "b": 0.5}, 0.1) == "a" and pick({"a": 0.5, "b": 0.5}, 0.9) == "b"
+
+
+def test_every_report_has_a_street_photo_and_repeats_reuse_their_original() -> None:
+    from garmahat_sim.scenario import PHOTO_DIR, PHOTOS
+
+    reports = {r.key: r for r in load().reports}
+    assert {r.photo for r in reports.values()} == set(PHOTOS)  # a small set: each photo is recorded once
+    assert all((PHOTO_DIR / p).is_file() for p in PHOTOS)
+    for r in reports.values():
+        if r.repeat_of:
+            assert r.photo == reports[r.repeat_of].photo
+
+
+def test_different_people_never_share_a_photo_inside_the_merge_window() -> None:
+    from garmahat_sim.scenario import metres
+
+    for sc in (load(), generate(7)):
+        originals = [r for r in sc.reports if r.repeat_of is None]
+        for i, a in enumerate(originals):
+            for b in originals[i + 1 :]:
+                if a.photo == b.photo:
+                    assert abs(a.t - b.t) > 45 or metres(a.lat, a.lng, b.lat, b.lng) > 150, (a.key, b.key)
