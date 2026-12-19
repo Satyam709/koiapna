@@ -7,7 +7,7 @@
            GEMINI_API_KEY_PARAM (Lambda). Free-tier inputs may be used by Google to improve its
            products, so callers send only blurred images and no personal data.
 - bedrock: Amazon Nova through Converse tool use (bedrock.converse_json), once AWS enables it.
-- rules  : no model; callers use their deterministic rules.
+- rules  : no model; callers use their deterministic rules. Always the case with AI_MODE=cache (the replay).
 
 Any provider error raises LlmUnavailable, and callers fall back to their rules.
 """
@@ -23,6 +23,7 @@ from typing import Any
 from urllib import error, request
 
 from .bedrock import BedrockUnavailable, converse_json
+from .cache import cache_mode
 
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"  # 2.5 is closed to new keys (Dec 2026)
@@ -55,6 +56,8 @@ def gemini_key() -> str | None:
 
 
 def provider() -> str:
+    if cache_mode():
+        return "rules"
     chosen = os.environ.get("AI_PROVIDER", "").lower()
     if chosen in {"gemini", "bedrock", "rules"}:
         return chosen
@@ -112,6 +115,8 @@ def gemini_json(
     post: HttpPost | None = None,
     timeout_s: float = 12,
 ) -> dict[str, Any]:
+    if cache_mode():
+        raise LlmUnavailable("AI_MODE=cache")
     try:
         api_key = key or gemini_key()
     except Exception as exc:  # parameter missing or no permission: use the rules instead

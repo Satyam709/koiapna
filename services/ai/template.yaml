@@ -12,8 +12,8 @@ Parameters:
   AiMode:
     Type: String
     Default: live
-    AllowedValues: [live, cache]
-    Description: cache = read the replay AI cache first (demo stage)
+    AllowedValues: [live, record, cache]
+    Description: record = save what the AI answers for the replay; cache = saved answers only, no live AI call (demo)
   AiProvider:
     Type: String
     Default: gemini
@@ -75,7 +75,7 @@ Resources:
               - !Sub arn:aws:bedrock:${AWS::Region}::foundation-model/amazon.nova-*
               - !Sub arn:aws:bedrock:${AWS::Region}::foundation-model/amazon.titan-embed-image-v1
           - Effect: Allow
-            Action: [s3:GetObject]
+            Action: [s3:GetObject, s3:PutObject]  # the replay cache; PutObject is for AiMode=record
             Resource:
               - !Sub
                 - arn:aws:s3:::${Bucket}/*
