@@ -116,3 +116,39 @@ Use fictional tokens only with local Prism. For local verification, run
 `npx @stoplight/prism-cli mock ../contracts/openapi.yaml -p 4010` from web
 and start Vite with `VITE_API=live VITE_API_URL=http://127.0.0.1:4010 npm run dev`.
 Prism serves static examples and does not persist edits or update stock.
+
+## WEB-5 · Volunteer app
+
+Use `/volunteer` and `/volunteer/:taskId`. Live mode reuses the in-memory staff
+token and resolves the volunteer through `GET /me`. Only the server supplies
+assignments and dispatch explanations. Stops show names, coordinates and any
+authorized address. No route-line service is configured in this frontend.
+
+The contract gives a 180-second offer window via `CLAIM_WAIT_SECONDS`. It does
+not say when the current candidate's window started. The timer measures time
+to the **task deadline**. Neither creation nor last update is treated as an offer
+timestamp. A fresh task read and versioned action determine the actual status.
+
+Accept, decline and release require connectivity. Pickup and delivery go through
+the per-environment, per-volunteer IndexedDB queue. Leave this screen open to
+sync on reconnect or return to it online with the same identity. A fresh offline
+start cannot authenticate or restore the task list. The PWA precaches app assets
+only. A delivery photo is optional. Upload while connected before confirming, or
+remove it. Only its returned proof key can be queued. Outreach needs an outcome.
+
+The queue retains action IDs, task IDs, versions, client timestamps and delivery
+fields. POST retries keep their keys. A successful pickup supplies the version
+of a dependent delivery. A 409 or 404 removes the stale action and dependent
+work for that task with a visible error. Other failures stop replay for retry or
+explicit removal. Web Locks serialize replay across supported tabs. Server
+idempotency and task version checks remain necessary.
+
+MSW aligns the three fixture assignments with the volunteer fixture and shares
+only synthetic action changes between tabs. Try `tsk_01` (offer), `tsk_02`
+(claimed meals) and `tsk_03` (picked outreach). Fixture dates are historical.
+Set `localStorage.setItem('mock:volunteer', 'taken')` before claiming to
+demonstrate a conflict. Other scenarios include `expired`, `empty`, `error`,
+`fail-pickup`, `fail-deliver`, `upload-error`, `conflict` and `kit`.
+Remove the scenario with `localStorage.removeItem('mock:volunteer')`.
+Use a fresh browser context to reset the demo. Prism examples are independent,
+so the default task list has no assignments for its example volunteer.

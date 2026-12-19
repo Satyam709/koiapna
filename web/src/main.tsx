@@ -1,3 +1,4 @@
+import { Volunteer } from './volunteer/Volunteer'
 import { Rescue } from './features/food/Rescue'
 import { StreetReport } from './features/street-report/StreetReport'
 import { useEffect, useState } from 'react'
@@ -30,6 +31,7 @@ function App() {
       </button>
     </header>
     <Routes>
+      <Route path="/volunteer/:taskId?" element={<Volunteer copy={copy} />} />
       <Route path="/food-rescue" element={<Rescue copy={copy} page="title" />} />
       <Route path="/needs" element={<Rescue copy={copy} page="needs" />} />
       <Route path="/scan" element={<Rescue copy={copy} page="scan" />} />

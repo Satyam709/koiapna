@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@zxing/browser": "^0.2.1",
+    "idb": "^7.1.1",
     "openapi-fetch": "^0.15",
     "react": "^19",
     "react-dom": "^19",
