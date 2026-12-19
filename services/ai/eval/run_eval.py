@@ -64,7 +64,7 @@ def eval_dedup() -> int:
         def put(self, emb: Embedding, key: str, metadata: dict[str, Any]) -> None:
             self.v[key] = emb.vector
 
-        def get(self, emb: Embedding, keys: list[str]) -> dict[str, list[float]]:
+        def get(self, index: str, keys: list[str]) -> dict[str, list[float]]:
             return {k: self.v[k] for k in keys if k in self.v}
 
     t0 = datetime(2026, 12, 19, 18, 0, tzinfo=UTC)

@@ -15,7 +15,7 @@ from moto import mock_aws
 
 from garmahat_ai import handlers
 from garmahat_ai.dedup import CaseRef, DynamoCases, S3VectorStore, find_duplicate
-from garmahat_ai.embeddings import Embedding, EmbeddingUnavailable
+from garmahat_ai.embeddings import DIMENSIONS, Embedding, EmbeddingUnavailable, index_name
 
 REQ = DedupRequest.model_validate(fixtures.load_raw("ai_dedup_request.json"))  # cas_03 at 20:11Z
 NORTH_100M = REQ.lat + 100 / 111_320
@@ -39,7 +39,7 @@ class Vectors:
         self.puts.append(key)
         self.stored[key] = emb.vector
 
-    def get(self, emb: Embedding, keys: list[str]) -> dict[str, list[float]]:
+    def get(self, index: str, keys: list[str]) -> dict[str, list[float]]:
         return {k: self.stored[k] for k in keys if k in self.stored}
 
 
@@ -105,6 +105,70 @@ def test_embedding_failure_never_blocks() -> None:
 def test_own_case_is_not_a_candidate() -> None:
     resp, _ = run(CaseRef("cas_03", REQ.lat, REQ.lng, REQ.at))
     assert resp.verdict is DedupVerdict.none
+
+
+# ---------------------------------------------------------------- neighbours that were never embedded
+def backfill_run(photos: dict[str, list[float]], *cases: CaseRef) -> tuple[DedupResponse, Vectors, list[str]]:
+    """``photos`` maps a media key to the vector its photo embeds to. Ours is ``media/new.jpg``."""
+    vectors, loaded = Vectors(), []
+
+    def load(key: str) -> bytes:
+        loaded.append(key)
+        return key.encode()
+
+    resp = find_duplicate(
+        REQ,
+        source=Source(*cases),
+        image=b"media/new.jpg",
+        vectors=vectors,
+        embed=lambda img: Embedding(photos[img.decode()], "titan"),
+        load_image=load,
+    )
+    return resp, vectors, loaded
+
+
+def photo_case(cid: str, metres: float = 10) -> CaseRef:
+    return CaseRef(cid, REQ.lat + metres / 111_320, REQ.lng, REQ.at - timedelta(minutes=5), f"media/{cid}.jpg")
+
+
+def test_second_report_merges_into_a_first_one_that_has_no_vector() -> None:
+    resp, vectors, _ = backfill_run({"media/new.jpg": [1.0, 0.0], "media/cas_01.jpg": [1.0, 0.0]}, photo_case("cas_01"))
+    assert resp.verdict is DedupVerdict.merge and resp.match_case_id == "cas_01"
+    assert sorted(vectors.stored) == ["cas_01", "cas_03"]  # both are there for the next report
+
+
+def test_descriptions_alone_never_merge() -> None:
+    """Gemini embeds a description: similar-looking people score as high as the same photo."""
+    resp = find_duplicate(
+        REQ,
+        source=Source(case("cas_01")),
+        image=b"x",
+        vectors=Vectors({"cas_01": [1.0, 0.0]}),
+        embed=lambda _img: Embedding([1.0, 0.0], "gemini"),
+    )
+    assert resp.verdict is DedupVerdict.possible and resp.similarity == 1.0
+
+
+def test_a_different_person_nearby_is_not_merged_after_backfill() -> None:
+    resp, _, _ = backfill_run({"media/new.jpg": [1.0, 0.0], "media/cas_01.jpg": [0.0, 1.0]}, photo_case("cas_01"))
+    assert resp.verdict is DedupVerdict.none
+
+
+def test_unreadable_neighbour_photo_stays_possible() -> None:
+    resp, _, _ = backfill_run({"media/new.jpg": [1.0, 0.0]}, photo_case("cas_01"))  # its embed raises
+    assert resp.verdict is DedupVerdict.possible and resp.match_case_id == "cas_01"
+
+
+def test_backfill_is_limited_to_the_nearest_three() -> None:
+    photos = {f"media/cas_1{i}.jpg": [0.0, 1.0] for i in range(5)} | {"media/new.jpg": [1.0, 0.0]}
+    _, _, loaded = backfill_run(photos, *(photo_case(f"cas_1{i}", metres=100 - 10 * i) for i in range(5)))
+    assert sorted(loaded) == ["media/cas_12.jpg", "media/cas_13.jpg", "media/cas_14.jpg"]
+
+
+def test_index_name_matches_the_embedding(monkeypatch: pytest.MonkeyPatch) -> None:
+    for provider in ("gemini", "titan"):
+        monkeypatch.setenv("EMBED_PROVIDER", provider)
+        assert index_name() == Embedding([0.0] * DIMENSIONS[provider], provider).index_name
 
 
 # ---------------------------------------------------------------- the Cases table, as core stores it
@@ -187,5 +251,5 @@ def test_s3_vector_store_round_trip_and_index_per_provider() -> None:
     fake = S3VFake()
     emb = Embedding([0.6, 0.8], "gemini")
     S3VectorStore(fake, "vec").put(emb, "cas_01", {})
-    assert S3VectorStore(fake, "vec").get(emb, ["cas_01", "cas_x"]) == {"cas_01": [0.6, 0.8]}
+    assert S3VectorStore(fake, "vec").get(emb.index_name, ["cas_01", "cas_x"]) == {"cas_01": [0.6, 0.8]}
     assert fake.indexes["cases-gemini-2"]["distanceMetric"] == "cosine"

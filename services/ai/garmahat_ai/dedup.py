@@ -4,14 +4,18 @@ find_duplicate(request) -> DedupResponse
   1. candidates: OPEN cases within 150 m and 45 min (hard limits: never merged outside them),
      read from the Cases table through its ``by_gh7`` index (the cell and its 8 neighbours);
   2. embed the blurred photo (embeddings.py: Gemini now, Titan later) and store it in S3 Vectors;
-  3. compare with the candidates' stored vectors; merge / possible / none by provider thresholds.
+  3. embed the nearest candidates that have no vector yet. Core only calls dedup when a report has
+     neighbours, so the first report of a person is never embedded at intake;
+  4. compare with the candidates' vectors; merge / possible / none by provider thresholds.
 Without vectors (provider off or failing) distance and time alone give "possible", never
 "merge": a wrong merge hides a person, so precision beats recall.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import suppress
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
@@ -22,9 +26,10 @@ from garmahat_contracts.enums import CaseStatus, DedupVerdict
 from garmahat_contracts.geo import geohash_encode, geohash_neighbors, haversine_m
 from garmahat_contracts.rules import DEDUP_RADIUS_M, DEDUP_WINDOW_MINUTES
 
-from .embeddings import Embedding, EmbeddingUnavailable, cosine, embed_image
+from .embeddings import Embedding, cosine, embed_image, index_name
 
 WINDOW = timedelta(minutes=DEDUP_WINDOW_MINUTES)
+MAX_BACKFILL = 3  # photos embedded for candidates per call, next to our own, inside the 6 s budget
 CLOSED = {CaseStatus.closed.value, CaseStatus.merged.value}
 
 
@@ -34,6 +39,7 @@ class CaseRef:
     lat: float
     lng: float
     at: datetime
+    blurred_key: str | None = None
 
 
 class CaseSource(Protocol):
@@ -42,7 +48,7 @@ class CaseSource(Protocol):
 
 class VectorStore(Protocol):
     def put(self, emb: Embedding, key: str, metadata: dict[str, Any]) -> None: ...
-    def get(self, emb: Embedding, keys: list[str]) -> dict[str, list[float]]: ...
+    def get(self, index: str, keys: list[str]) -> dict[str, list[float]]: ...
 
 
 def candidates(req: DedupRequest, source: CaseSource) -> list[tuple[CaseRef, float]]:
@@ -57,6 +63,43 @@ def candidates(req: DedupRequest, source: CaseSource) -> list[tuple[CaseRef, flo
     return sorted(out, key=lambda x: x[1])
 
 
+def _metadata(lat: float, lng: float, at: datetime) -> dict[str, Any]:
+    return {"lat": lat, "lng": lng, "at": at.isoformat()}
+
+
+def _candidate_vectors(
+    near: list[CaseRef],
+    vectors: VectorStore,
+    embed: Any,
+    load_image: Callable[[str], bytes] | None,
+    pool: ThreadPoolExecutor,
+) -> dict[str, list[float]]:
+    """Vectors of the open neighbours; the nearest few without one are embedded now and stored."""
+    if not near:
+        return {}
+    try:
+        stored = vectors.get(index_name(), [c.case_id for c in near])
+    except Exception:  # also "no such index" before the first photo ever
+        stored = {}
+
+    def backfill(case: CaseRef) -> list[float] | None:
+        assert load_image is not None and case.blurred_key is not None
+        try:
+            emb: Embedding = embed(load_image(case.blurred_key))
+        except Exception:
+            return None
+        with suppress(Exception):  # not stored: still good for this comparison
+            vectors.put(emb, case.case_id, _metadata(case.lat, case.lng, case.at))
+        return emb.vector
+
+    if load_image is not None:
+        missing = [c for c in near if c.case_id not in stored and c.blurred_key][:MAX_BACKFILL]
+        for case, vector in zip(missing, pool.map(backfill, missing), strict=True):
+            if vector is not None:
+                stored[case.case_id] = vector
+    return stored
+
+
 def find_duplicate(
     req: DedupRequest,
     *,
@@ -64,16 +107,22 @@ def find_duplicate(
     image: bytes | None,
     vectors: VectorStore | None,
     embed: Any = embed_image,
+    load_image: Callable[[str], bytes] | None = None,
 ) -> DedupResponse:
     near = candidates(req, source)
 
     emb: Embedding | None = None
+    stored: dict[str, list[float]] = {}
     if image is not None and vectors is not None:
-        try:
-            emb = embed(image)
-            vectors.put(emb, req.case_id, {"lat": req.lat, "lng": req.lng, "at": req.at.isoformat()})
-        except (EmbeddingUnavailable, Exception):  # vectors are an improvement, never a blocker
-            emb = None
+        with ThreadPoolExecutor(max_workers=1 + MAX_BACKFILL) as pool:
+            # Our photo and the neighbours' are embedded side by side: one after another would not fit in 6 s.
+            own = pool.submit(embed, image)
+            stored = _candidate_vectors([c for c, _ in near], vectors, embed, load_image, pool)
+            try:
+                emb = own.result()
+                vectors.put(emb, req.case_id, _metadata(req.lat, req.lng, req.at))
+            except Exception:  # vectors are an improvement, never a blocker
+                emb = None
 
     if not near:
         return DedupResponse(match_case_id=None, similarity=0.0, verdict=DedupVerdict.none)
@@ -82,10 +131,6 @@ def find_duplicate(
     if emb is None or vectors is None:
         return DedupResponse(match_case_id=nearest, similarity=0.0, verdict=DedupVerdict.possible)
 
-    try:
-        stored = vectors.get(emb, [c.case_id for c, _ in near])
-    except Exception:
-        stored = {}
     scored = [(c, cosine(emb.vector, stored[c.case_id])) for c, _ in near if c.case_id in stored]
     if not scored:
         return DedupResponse(match_case_id=nearest, similarity=0.0, verdict=DedupVerdict.possible)
@@ -137,6 +182,7 @@ class DynamoCases:
                         lat=_plain(row["lat"]),
                         lng=_plain(row["lng"]),
                         at=datetime.fromisoformat(str(row["reported_at"]).replace("Z", "+00:00")),
+                        blurred_key=row.get("blurred_image_key"),
                     )
                 if "LastEvaluatedKey" not in page:
                     break
@@ -175,10 +221,8 @@ class S3VectorStore:
             vectors=[{"key": key, "data": {"float32": emb.vector}, "metadata": metadata}],
         )
 
-    def get(self, emb: Embedding, keys: list[str]) -> dict[str, list[float]]:
+    def get(self, index: str, keys: list[str]) -> dict[str, list[float]]:
         if not keys:
             return {}
-        resp = self.client.get_vectors(
-            vectorBucketName=self.bucket, indexName=self._ensure(emb), keys=keys, returnData=True
-        )
+        resp = self.client.get_vectors(vectorBucketName=self.bucket, indexName=index, keys=keys, returnData=True)
         return {v["key"]: list(v["data"]["float32"]) for v in resp.get("vectors", [])}

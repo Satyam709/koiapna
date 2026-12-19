@@ -12,7 +12,8 @@ Aditya's Lambdas (item check, triage, blur, replay cache) live next to these in 
 ## Failure rule
 An AI service failing never fails the call: voice returns an empty draft (the typed form), the
 report falls back to the template, dedup falls back to distance and time ("possible", never
-"merge"). Only a malformed request raises. `AI_MODE=cache` serves the replay cache first.
+"merge"). With `EMBED_PROVIDER=gemini` dedup never merges either: it compares descriptions, and
+two different people can match as well as one person does. Only a malformed request raises. `AI_MODE=cache` serves the replay cache first.
 
 ## Models: swappable
 The account cannot call Bedrock yet (quota 0, support case open), so models sit behind settings:
