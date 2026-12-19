@@ -32,7 +32,7 @@ Built for the WeMakeDevs × AWS **Winter Hacks** (Dec 17–20, 2026). All code i
 ## Repo layout (being built)
 ```
 contracts/   shared models, OpenAPI, events, fixtures      (all)   ← ready: start at contracts/README.md
-services/core/   API + engine                            (Satyam; CORE-8 Venkatesh)
+services/core/   API + engine                            (Satyam; CORE-8 Venkatesh) ← runs locally, not yet deployed: services/core/README.md
 services/ai/     AI Lambdas + eval sets                  (Aditya, Venkatesh)
 web/             PWA + coordinator console               (Jayant)
 infra/           shared SAM stack, CI                     (Satyam) ← shared.yaml ready, not yet deployed
