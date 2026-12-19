@@ -148,7 +148,7 @@ def test_triage_end_to_end_on_gemini(fake: FakeGemini, monkeypatch: pytest.Monke
             }
         )
     t = TriageResult.model_validate(out["triage"])
-    assert out["blurred_key"].startswith("blurred/")
+    assert out["blurred_key"].startswith("media/blurred/")
     assert (t.risk, t.needs_review) == ("HIGH", False)
     assert len(fake.requests) == 2  # one call for faces, one for facts
     assert out["faces_blurred"] == 1

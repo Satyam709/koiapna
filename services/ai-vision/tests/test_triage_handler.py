@@ -42,7 +42,7 @@ def test_only_blurred_key_leaves_and_risk_scored(stubs: dict[str, Stubber]) -> N
     out = handler(EVENT)
     for s in stubs.values():
         s.assert_no_pending_responses()
-    assert out["blurred_key"].startswith("blurred/")
+    assert out["blurred_key"].startswith("media/blurred/")
     assert RAW_KEY not in json.dumps(out)
     t = TriageResult.model_validate(out["triage"])
     # 4 °C (+3), 01:00 IST (+1), no covering (+3), lying (+2)

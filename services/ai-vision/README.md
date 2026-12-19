@@ -69,7 +69,7 @@ image side: one oversized box (Gemini once returned a 25% "face") must not blank
 3. **Blank photos:** item check gives `reject` ("couldn't see a blanket or warm clothing") with `facts: null`.
    Triage gives `blurred_key: null` and `needs_review`. Neither calls the AI.
 4. **The raw key never leaves the Lambda.** The blurred copy goes to `MEDIA_BUCKET` at
-   `blurred/<sha256 prefix>.jpg`, re-encoded without EXIF, so no phone GPS tags survive.
+   `media/blurred/<sha256 prefix>.jpg` (the contract's `media/` prefix, so `GET /media` serves it), re-encoded without EXIF, so no phone GPS tags survive.
 5. **`ItemFacts.condition` null** (the model couldn't see it) gives `needs_review`, never `accept`.
 6. **Times:** `at` must carry an offset (`UtcDateTime`); a naive time is `BAD_REQUEST`. The risk rules use the
    IST hour, a fixed +05:30 offset.

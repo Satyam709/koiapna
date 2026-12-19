@@ -30,7 +30,7 @@ def test_proof_photo_blurred_and_stored(stubs: Any) -> None:
     rek.add_response("detect_faces", {"FaceDetails": [FACE]})
     s3.add_response("put_object", {}, {"Bucket": "media-bucket", "Key": ANY, "Body": ANY, "ContentType": "image/jpeg"})
     out = BlurResponse.model_validate(handler({"image_key": "raw/proof.jpg"}))
-    assert out.blurred_key.startswith("blurred/")
+    assert out.blurred_key.startswith("media/blurred/")
     assert out.faces_blurred == 1
 
 

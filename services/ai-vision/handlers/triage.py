@@ -91,7 +91,7 @@ def blur_and_store(jpeg: bytes, h: str) -> tuple[str | None, int]:
     except BlurUnavailable as e:
         log.warning(json.dumps({"event": "blur_unavailable", "reason": str(e)[:200]}))
         return None, 0
-    key = f"blurred/{h[:32]}.jpg"
+    key = f"media/blurred/{h[:32]}.jpg"  # contracts/README.md: media keys start with media/
     try:
         s3().put_object(Bucket=os.environ["MEDIA_BUCKET"], Key=key, Body=blurred, ContentType="image/jpeg")
     except (ClientError, BotoCoreError) as e:
