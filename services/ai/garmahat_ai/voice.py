@@ -21,6 +21,7 @@ from zoneinfo import ZoneInfo
 from garmahat_contracts.ai import FoodLotDraft
 from garmahat_contracts.enums import Storage
 
+from .cache import cache_mode
 from .food_parser import DISHES, parse_food
 from .llm import LlmUnavailable, extract_json
 
@@ -195,6 +196,8 @@ def speak_hi(text: str, *, bucket: str, polly: Any, s3: Any) -> str:
         return key
     except Exception:  # not there yet
         pass
+    if cache_mode():  # the replay plays saved speech only
+        raise VoiceError("NOT_CACHED", "AI_MODE=cache and this text was never recorded")
     audio = polly.synthesize_speech(
         Engine="neural", VoiceId="Kajal", LanguageCode="hi-IN", OutputFormat="mp3", Text=text
     )
