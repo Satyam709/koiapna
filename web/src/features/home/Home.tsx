@@ -28,6 +28,7 @@ export function Home({ copy }: { copy: Copy }) {
     <div className="home-actions">
       <Link className="donate-link" to="/give-warmth">{copy.donation.title}</Link>
       <Link className="donate-link" to="/street-report">{copy.report.title}</Link>
+      <Link className="donate-link" to="/food-rescue">{copy.food.title}</Link>
     </div>
     <section aria-label={copy.status}>
       <span role="status" className={status}>{copy[status]}</span>

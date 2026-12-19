@@ -84,3 +84,35 @@ The frontend deep link for the 60-minute SMS is
 `/street-report/:caseId/followup` (for example `/street-report/cas_01/followup`).
 The SMS producer must use this route and the host must serve the SPA on deep
 links. The frontend does not send SMS. Mock results link directly to the question.
+
+## WEB-4 · Food rescue and staff tools
+
+- Open `/food-rescue` for public offers. The optional Hindi recording is sent only
+  when the donor requests a draft. Check the extracted fields and confirm the
+  checklist. Dates are entered in IST. Matching and safe-until decisions come
+  from the service. The public demand summary uses the selected site's
+  coordinates. It does not disclose the kitchen's location.
+- Open `/needs` for the organization or coordinator view. Filter the list and
+  create or edit meal and warm-item needs at shelters and outreach points.
+  Outreach cases are read-only here.
+- Open `/scan` for collection-point staff. Allow camera access on HTTPS or
+  localhost, or type a label. The scan path specifies an item code matching
+  `^GM-[A-Z0-9]{4}$`. There is no documented QR envelope. The reader accepts
+  only that literal code and never follows QR URLs. Confirm the event and
+  site explicitly. Only a matching item, status and holder site from the scan
+  response produce confirmation. Stock comes from a separate ledger read.
+
+MSW starts with the canonical examples. Use `GM-7K3P` at `sit_cp_02` for the
+received example. The in-memory ledger resets on reload. Set
+`localStorage.setItem('mock:food', 'late')` to see TOO_LATE, or use `empty`
+for no needs and `conflict` for an invalid scan transition. Clear with
+`localStorage.removeItem('mock:food')`. Food offers and voice transcripts are
+fixed examples. No local safety, transcription or matching service runs.
+
+Live staff screens need a Cognito bearer token. Until a sign-in provider is
+integrated, enter an existing access token only on a trusted deployment using
+a trusted API base. The token stays in component memory and is cleared on exit.
+Use fictional tokens only with local Prism. For local verification, run
+`npx @stoplight/prism-cli mock ../contracts/openapi.yaml -p 4010` from web
+and start Vite with `VITE_API=live VITE_API_URL=http://127.0.0.1:4010 npm run dev`.
+Prism serves static examples and does not persist edits or update stock.

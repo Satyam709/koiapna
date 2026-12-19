@@ -4,7 +4,7 @@ import type { Copy } from '../../lib/i18n'
 import { compressPhoto, PhotoError } from '../../lib/imageCompression'
 import { LocateButton } from '../give-warmth/Location'
 import { coordinate, reportApi, type Report } from './reportApi'
-import { useSubmission } from './useSubmission'
+import { useSubmission } from '../../lib/useSubmission'
 
 export function Failure({ code, copy }: { code?: number; copy: Copy }) {
   if (code === undefined) return null

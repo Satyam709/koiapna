@@ -1,3 +1,4 @@
+import { foodHandlers } from './foodHandlers'
 import { reportHandlers } from './reportHandlers'
 import { giveWarmthHandlers } from './giveWarmthHandlers'
 import { http, HttpResponse } from 'msw'
@@ -8,6 +9,7 @@ import type { components } from '../../../contracts/ts/api'
 export const handlers = [
   ...giveWarmthHandlers(),
   ...reportHandlers(),
+  ...foodHandlers(),
   http.get('/health', () => {
     if (localStorage.getItem('mock:health') === 'error') {
       return HttpResponse.json(failure, { status: 500 })

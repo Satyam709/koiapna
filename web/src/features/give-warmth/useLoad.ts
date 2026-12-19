@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 type Result<T> = { data?: T; response: Response }
-type Resource<T> = { status: 'loading' | 'error' | 'missing' } | { status: 'ready'; data: T }
+type Resource<T> = { status: 'loading' | 'error' | 'missing'; httpStatus?: number } | { status: 'ready'; data: T }
 
 export function useLoad<T>(load: (signal: AbortSignal) => Promise<Result<T>>) {
   const [resource, setResource] = useState<Resource<T>>({ status: 'loading' })
@@ -14,7 +14,7 @@ export function useLoad<T>(load: (signal: AbortSignal) => Promise<Result<T>>) {
       if (controller.signal.aborted) return
       if (response.status === 404) setResource({ status: 'missing' })
       else if (data != null && response.ok) setResource({ status: 'ready', data })
-      else setResource({ status: 'error' })
+      else setResource({ status: 'error', httpStatus: response.status })
     }).catch(() => {
       if (!controller.signal.aborted) setResource({ status: 'error' })
     })

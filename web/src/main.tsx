@@ -1,3 +1,4 @@
+import { Rescue } from './features/food/Rescue'
 import { StreetReport } from './features/street-report/StreetReport'
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -29,6 +30,9 @@ function App() {
       </button>
     </header>
     <Routes>
+      <Route path="/food-rescue" element={<Rescue copy={copy} page="title" />} />
+      <Route path="/needs" element={<Rescue copy={copy} page="needs" />} />
+      <Route path="/scan" element={<Rescue copy={copy} page="scan" />} />
       <Route path="/" element={<Home copy={copy} />} />
       <Route path="/street-report" element={<StreetReport key="form" copy={copy} language={language} />} />
       <Route path="/street-report/:caseId/followup" element={<StreetReport key="followup" copy={copy} language={language} />} />

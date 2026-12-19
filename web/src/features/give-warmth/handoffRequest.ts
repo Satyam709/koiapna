@@ -12,7 +12,7 @@ export type HandoffDraft =
 export const emptyPickup: PickupFields = { address: '', lat: '', lng: '', slot_start: '', slot_end: '' }
 
 // datetime-local has no zone. These inputs always represent India time, even abroad.
-function asUTC(input: string) {
+export function asUTC(input: string) {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(input)) return null
   const clock = new Date(input + 'Z')
   if (!Number.isFinite(clock.getTime()) || clock.toISOString().slice(0, 16) !== input) return null

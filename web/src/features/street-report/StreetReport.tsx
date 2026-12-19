@@ -4,7 +4,7 @@ import { mockMode } from '../../lib/api'
 import type { Copy, Language } from '../../lib/i18n'
 import { ReportForm, Failure } from './ReportForm'
 import { contactUrl, mediaUrl, reportApi, type Answer, type Case, type Channel, type Report } from './reportApi'
-import { useSubmission } from './useSubmission'
+import { useSubmission } from '../../lib/useSubmission'
 import './report.css'
 
 type Props = { copy: Copy; language: Language }
