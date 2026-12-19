@@ -97,7 +97,7 @@ image side: one oversized box (Gemini once returned a 25% "face") must not blank
 
 - **Keys** are the contract's `ai_cache_key(kind, request)`: `<kind>/<sha256 of the request JSON>.json` at the
   root of the cache bucket, the same keys Venkatesh's Lambdas read. Kinds: `item_check`, `triage`, `blur`.
-  The full contract response is stored.
+  Item check and blur store the full contract response; triage stores less (below).
 - **record:** a saved answer is used when there is one; otherwise the AI is called and the complete answer saved.
   Fallback answers (AI down) are never saved, so recording again only fills the gaps.
 - **cache:** answers come only from saved entries, **without reading S3 or calling the AI**: uploads expire
@@ -110,8 +110,7 @@ image side: one oversized box (Gemini once returned a 25% "face") must not blank
   and the risk score is worked out fresh for them (#13). Triage entries hold `blurred_key`s in the recording stage's
   media bucket, so record and replay must share **the same `MediaBucket`**.
 - `aws s3 sync s3://<CacheBucket> sim/ai_cache` copies the entries into git for the simulator (`AI_CACHE_DIR`).
-- Difference to agree on: Venkatesh's Lambdas fall through to the live AI on a miss; these don't (the plan's
-  zero-AI-calls rule for the public replay).
+- `services/ai` follows the same rules: in `cache` mode neither stack ever calls the live AI (#13). How to record for the demo: `services/ai/README.md`.
 
 ## Run
 

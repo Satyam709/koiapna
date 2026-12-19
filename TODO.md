@@ -22,7 +22,7 @@
 - [ ] Deploy the `demo` stage: `TimeScale=20 WeatherTempC=4 AiMode=cache`.
 
 ## Replay without live AI (#13)
-- [ ] Merge the triage part (#21, Aditya) and the dedup, voice, report and tts part (Satyam).
+- [x] Save only what the AI produced and never go live in cache mode: triage (#21, Aditya), dedup, voice, report and tts (#22, Satyam).
 - [ ] Replay photos (Venkatesh, in #7): the replay sends `blanket.jpg` for all 60 street reports. Give each report a synthetic street photo, and a repeat the photo of its original. #20 has AI-generated ones; leave out the child-size ones, because a child alerts the team on every replay.
 - [ ] Record the AI answers on the demo stage, then switch both AI stacks to `cache`: steps in `services/ai/README.md`.
 

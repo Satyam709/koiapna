@@ -39,7 +39,7 @@ In `cache` mode `provider()` is always `rules`, so anything that asks it (the co
 stays off the models. Item check, triage and blur follow the same rules in `services/ai-vision`.
 
 **Record for the demo.** Do it on the demo stage: saved triage answers point to blurred photos in that
-stage's media bucket. Needs [#21](https://github.com/Satyam709/garmahat/pull/21) (triage) and the replay ([#7](https://github.com/Satyam709/garmahat/pull/7)) merged.
+stage's media bucket. Needs the replay ([#7](https://github.com/Satyam709/garmahat/pull/7)) merged, with street photos.
 
 1. Deploy both stacks in record mode:
    ```sh
