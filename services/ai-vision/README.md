@@ -35,6 +35,20 @@ org policy, so the dev stack runs with `AI_PROVIDER=gemini` in **ap-southeast-2*
   photos were not stored, and all of them succeeded when retried a few seconds apart.
 - **Privacy:** on Google's free tier, Google may use what you send to improve its products. Check the key's
   project has billing before sending any real street photo.
+- **OpenRouter instead** (`AI_PROVIDER=openrouter`, `garmahat_vision/openrouter.py`): any model, on its own key
+  (`/garmahat/openrouter_api_key`), only on hosts that don't keep our data.
+  - `OPENROUTER_MODELS`: photo facts, tried in order. Swap in cheaper ones, then run `make eval-items eval-triage`.
+  - `OPENROUTER_FACE_MODELS`: face boxes. Separate because a model that orders its box corners differently
+    passes our checks and leaves the face visible. Run `make test-live` before changing it.
+  - Measured on 20 Dec 2026: 25 item photos (7 with drawn rips or stains), 48 street photos (44 synthetic),
+    17 faces re-checked with OpenCV YuNet. Photo price is per 1,000, first run:
+
+    | Model | Items right | Damaged accepted | People missed | Faces left visible | Price | p90 |
+    |---|---|---|---|---|---|---|
+    | `gemini-3.5-flash-lite` (default) | 22/25 | 1 | 0 | 0 | $0.61 | 1.8 s |
+    | `gpt-6-luna` (backup, not for faces) | 22/25 | 1 | 1-3 | 2 | $0.25 | 3.4 s |
+    | `mistral-5-nano` | 18/25 | 5 | 0-1 | not run | $0.12 | 2.6 s |
+    | `gemma-3-4b-it` (cheapest) | 16/25 | 5 | 2 | not run | $0.02 | 2.5 s |
 - **Without AWS:** `make eval-items`, `make eval-triage` and `make test-live` need only `GEMINI_API_KEY`.
 
 ### Measured (2026-12-19, deployed stack `garmahat-ai-aditya-dev` and real photos)

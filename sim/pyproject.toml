@@ -1,0 +1,44 @@
+[project]
+name = "garmahat-sim"
+version = "0.1.0"
+description = "Garmahat OPS-3: replay a cold night through the API (Venkatesh)"
+requires-python = ">=3.12"
+dependencies = ["garmahat-contracts", "boto3>=1.35"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.6", "mypy>=1.11"]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["garmahat_sim"]
+
+[tool.setuptools.package-data]
+garmahat_sim = ["photos/*.jpg"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]
+
+[tool.mypy]
+strict = true
+plugins = ["pydantic.mypy"]
+files = ["garmahat_sim"]
+mypy_path = "../contracts:../services/core"
+
+[[tool.mypy.overrides]]
+module = ["boto3.*", "botocore.*", "local_aws", "local_workflow"]
+ignore_missing_imports = true
+follow_untyped_imports = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "../services/core/scripts"]
+markers = ["slow: the full 3-hour night in memory (minutes of runtime)"]
+addopts = "-m 'not slow'"

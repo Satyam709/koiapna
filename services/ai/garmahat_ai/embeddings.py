@@ -1,11 +1,14 @@
 """Swappable image embeddings for merging duplicate street reports (AI-3).
 
-    EMBED_PROVIDER = titan | gemini | none   (default: gemini if a key is configured, else none)
+    EMBED_PROVIDER = titan | gemini | openrouter | none
+                     (default: gemini, then openrouter, if its key is configured; else none)
 
 - titan : Amazon Titan Multimodal Embeddings G1 on Bedrock (the plan's choice; needs access).
 - gemini: Google AI Studio, free tier. Gemini describes the BLURRED photo as fixed fields
           (people, posture, covering, clothing colours, surroundings), then gemini-embedding-001
           embeds that description. Vectors still live in Amazon S3 Vectors.
+- openrouter: the same two steps through OpenRouter. OPENROUTER_MODELS picks who describes the
+          photo; the embedding model is fixed, because vectors of two models can't be compared.
 - none  : no vectors; dedup uses distance and time only ("possible duplicate").
 
 Vectors from different providers are not comparable, so each provider has its own S3 Vectors
@@ -23,17 +26,31 @@ from dataclasses import dataclass
 from typing import Any
 
 from .cache import cache_mode, read_cached, save_cached
-from .llm import HttpPost, LlmUnavailable, _urllib_post, gemini_json, gemini_key
+from .llm import (
+    HttpPost,
+    LlmUnavailable,
+    _urllib_post,
+    gemini_json,
+    gemini_key,
+    keyed_provider,
+    openrouter_json,
+    openrouter_post,
+)
 
 GEMINI_EMBED_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:embedContent"
 GEMINI_EMBED_MODEL = "gemini-embedding-001"
+OPENROUTER_EMBED_MODEL = "google/gemini-embedding-001"
 TITAN_MODEL = "amazon.titan-embed-image-v1"
 
 # (merge at or above, possible at or above). Titan values are the plan's. Gemini compares descriptions,
 # not pictures, so it never merges: two different people (grey blanket, brown blanket, both lying on a
 # pavement) scored 0.968 while the same photo twice scored 0.956 (19 Dec). A coordinator decides.
-THRESHOLDS: dict[str, tuple[float, float]] = {"titan": (0.85, 0.70), "gemini": (math.inf, 0.80)}
-DIMENSIONS: dict[str, int] = {"titan": 1024, "gemini": 768}
+THRESHOLDS: dict[str, tuple[float, float]] = {
+    "titan": (0.85, 0.70),
+    "gemini": (math.inf, 0.80),
+    "openrouter": (math.inf, 0.80),  # same method and embedding model as gemini; not measured separately yet
+}
+DIMENSIONS: dict[str, int] = {"titan": 1024, "gemini": 768, "openrouter": 768}
 
 SCENE_SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -78,10 +95,9 @@ class Embedding:
 
 def embed_provider() -> str:
     chosen = os.environ.get("EMBED_PROVIDER", "").lower()
-    if chosen in {"titan", "gemini", "none"}:
+    if chosen in {"titan", "gemini", "openrouter", "none"}:
         return chosen
-    has_key = bool(os.environ.get("GEMINI_API_KEY") or os.environ.get("GEMINI_API_KEY_PARAM"))
-    return "gemini" if has_key else "none"
+    return keyed_provider() or "none"
 
 
 def index_name() -> str:
@@ -147,6 +163,28 @@ def _gemini_embed(image: bytes, mime: str, post: HttpPost | None) -> list[float]
     return [float(v) for v in values]
 
 
+def _openrouter_embed(image: bytes, mime: str, post: HttpPost | None) -> list[float]:
+    try:
+        scene = openrouter_json(
+            system=SCENE_SYSTEM,
+            user="Describe this scene.",
+            schema=SCENE_SCHEMA,
+            image=(image, mime),
+            post=post,
+        )
+        body = {
+            "model": OPENROUTER_EMBED_MODEL,
+            "input": scene_text(scene),
+            "dimensions": DIMENSIONS["openrouter"],
+        }
+        reply = openrouter_post("/embeddings", body, post=post, timeout_s=20)
+        return [float(v) for v in reply["data"][0]["embedding"]]
+    except LlmUnavailable as exc:
+        raise EmbeddingUnavailable(str(exc)) from exc
+    except (ValueError, KeyError, IndexError, TypeError) as exc:
+        raise EmbeddingUnavailable("openrouter embed returned no vector") from exc
+
+
 def _titan_embed(image: bytes, client: Any) -> list[float]:
     if client is None:
         raise EmbeddingUnavailable("no Bedrock client")
@@ -178,6 +216,8 @@ def embed_image(
     chosen = embed_provider()
     if chosen == "gemini":
         return Embedding(normalise(_gemini_embed(image, mime, post)), "gemini")
+    if chosen == "openrouter":
+        return Embedding(normalise(_openrouter_embed(image, mime, post)), "openrouter")
     if chosen == "titan":
         return Embedding(normalise(_titan_embed(image, bedrock_client)), "titan")
     raise EmbeddingUnavailable("EMBED_PROVIDER=none")

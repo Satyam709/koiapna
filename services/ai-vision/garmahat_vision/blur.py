@@ -1,4 +1,4 @@
-"""AI-2 face blur: faces from Rekognition (or Gemini if AI_PROVIDER=gemini), then pixelate and blur each padded box."""
+"""AI-2 face blur: faces from Rekognition (or Gemini or OpenRouter, by AI_PROVIDER), then pixelate and blur each box."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from botocore.config import Config
 from botocore.exceptions import BotoCoreError, ClientError
 from PIL import Image, ImageFilter
 
-from garmahat_vision import gemini, images, vision
+from garmahat_vision import gemini, images, openrouter, vision
 
 log = logging.getLogger(__name__)
 
@@ -29,6 +29,8 @@ def client() -> Any:
     global _client
     if vision.provider() == "gemini":
         return gemini.FaceDetector()
+    if vision.provider() == "openrouter":
+        return openrouter.FaceDetector()
     if _client is None:
         _client = boto3.client(  # no retry: see the time budget in bedrock.py
             "rekognition",
@@ -43,7 +45,7 @@ def blur_faces(image: bytes, rekognition: Any = None) -> tuple[bytes, int]:
     jpeg = images.to_jpeg(img)  # send exactly the pixels we will edit, so the boxes line up
     try:
         faces = (rekognition or client()).detect_faces(Image={"Bytes": jpeg}).get("FaceDetails", [])
-    except (ClientError, BotoCoreError, gemini.GeminiUnavailable) as e:
+    except (ClientError, BotoCoreError, gemini.GeminiUnavailable, openrouter.OpenRouterUnavailable) as e:
         raise BlurUnavailable(f"{type(e).__name__}: {e}") from e
     if len(faces) >= MAX_FACES:  # measured: a 226-face crowd came back with 100 boxes, 82 faces left visible
         raise BlurUnavailable("too many faces to be sure every one is found")

@@ -24,7 +24,7 @@ from typing import Any
 from boto3.dynamodb.types import TypeDeserializer, TypeSerializer
 from botocore.exceptions import ClientError
 from garmahat_contracts import rules
-from garmahat_contracts.api import ItemCheckResponse
+from garmahat_contracts.api import ItemCheckResponse, ReplayStatus
 from garmahat_contracts.enums import ItemType, Size
 from garmahat_contracts.events import EVENT_SCHEMA, Event, EventType
 from garmahat_contracts.geo import geohash_neighbors
@@ -123,6 +123,7 @@ TABLES: dict[type[BaseModel], TableSpec] = {
     Case: TableSpec("TABLE_CASES", "case_id", derived=lambda m: {"gh7": m.geohash[:7]}),
     Task: TableSpec("TABLE_TASKS", "task_id"),
     Volunteer: TableSpec("TABLE_VOLUNTEERS", "volunteer_id"),
+    ReplayStatus: TableSpec("TABLE_REPLAYS", "replay_id"),
     Event: TableSpec(
         "TABLE_EVENTS",
         "entity_id",

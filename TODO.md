@@ -17,7 +17,7 @@
 - [ ] Set a spending alert. The $10 billing alarm only works in us-east-1, so it was not created.
 - [ ] Put team phones on the SMS allow-list and verify them in the SNS sandbox (`PARAMS="SmsAllowList=..."` on `deploy-shared`). Nothing is sent until then.
 - [ ] Verify an SES sender, then redeploy core with `SenderEmail=...`. Donor emails are skipped until then.
-- [ ] Switch to `AiMode=live` once all the `garmahat-ai-*-dev` functions exist (Aditya, Venkatesh).
+- [x] Switch core to `AiMode=live`. To go back: `make -C services/core deploy STAGE=dev PARAMS="AiMode=fake"`.
 - [ ] Load the real shelter seed (Aditya, OPS-2) instead of the fixtures.
 - [ ] Deploy the `demo` stage: `TimeScale=20 WeatherTempC=4 AiMode=cache`.
 
@@ -27,11 +27,10 @@
 - [ ] Record the AI answers on the demo stage, then switch both AI stacks to `cache`: steps in `services/ai/README.md`.
 
 ## AI key (before the demo)
-- [ ] Fix the Gemini rate limit: all the AI Lambdas share one key (`/garmahat/gemini_api_key`), and a burst of calls gets HTTP 429. Triage then stores no photo and flags the case for review.
-  - Plan: use Satyam's paid OpenRouter key, in its own SSM SecureString (never in git). It isn't a drop-in swap: `services/ai-vision/garmahat_vision/gemini.py` and `services/ai/garmahat_ai/llm.py` call Google's API directly, so each needs an OpenRouter provider. Check face boxes again after switching (`make -C services/ai-vision test-live`).
-  - Image embeddings (`services/ai/garmahat_ai/embeddings.py`) also call Google directly: move them too, or keep the Gemini key for them.
-  - Don't put several comma-separated keys in the shared parameter: `ai-vision` accepts a list, `services/ai` doesn't.
-- [ ] Until then, check that the Gemini key's project has billing: Google may use free-tier photos to improve its products.
+- [x] Gemini rate limit: both AI stacks on dev use OpenRouter (#14), with the key in the SSM SecureString `/garmahat/openrouter_api_key` (never in git).
+- [ ] Raise the OpenRouter key's $4 limit before judging. At the limit, photos go to manual review and street photos are not stored.
+- [ ] Replace the key after the event: it was shared in a chat.
+- [ ] Chase AWS support for the Lambda quota (asked for 1,000 on 19 Dec). The account allows 10 Lambdas at once and a photo holds two, so about 5 uploads together fill it.
 
 ## Known limits
 - [ ] Uploads over about 4.5 MB get AWS's own 413 text with no CORS header, so a browser sees a network error. Harmless while the web app compresses photos to 2 MB.

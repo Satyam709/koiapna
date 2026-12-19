@@ -29,7 +29,7 @@ bundle:
 	find .sam-src -name __pycache__ -prune -exec rm -rf {} +
 
 build: bundle
-	cd .sam-src && $(SAM) build --use-container=false
+	cd .sam-src && $(SAM) build
 
 deploy: build       ## needs the shared stack (garmahat-shared-$(STAGE)) deployed first
 	cd .sam-src && $(SAM) deploy --stack-name garmahat-ai-language-$(STAGE) --region $(REGION) \

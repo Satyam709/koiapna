@@ -38,14 +38,16 @@ check-env:
 	  eval "val=\$$$$v"; case "$$val" in ""|PASTE_*) missing="$$missing $$v";; esac; done; \
 	if [ "$$AI_PROVIDER" = "gemini" ]; then for v in GEMINI_API_KEY_PARAM GEMINI_MODEL; do \
 	  eval "val=\$$$$v"; case "$$val" in ""|PASTE_*) missing="$$missing $$v";; esac; done; fi; \
+	if [ "$$AI_PROVIDER" = "openrouter" ] && [ -z "$$OPENROUTER_API_KEY_PARAM" ]; then missing="$$missing OPENROUTER_API_KEY_PARAM"; fi; \
 	case "$$AWS_ACCESS_KEY_ID$$AWS_SECRET_ACCESS_KEY" in *PASTE_*) missing="$$missing AWS_ACCESS_KEY_ID/AWS_SECRET_ACCESS_KEY (or delete them to use aws login)";; esac; \
 	if [ -n "$$missing" ]; then echo "Fill these in .env:$$missing"; exit 1; fi
 	@aws sts get-caller-identity --query Arn --output text || (echo "No AWS credentials: run aws login, or fill the keys in .env" && exit 1)
 
-# Evals and test-live call the AI from this machine: with a GEMINI_API_KEY in .env they need no AWS at all.
+# Evals and test-live call the AI from this machine: with a GEMINI_API_KEY or OPENROUTER_API_KEY in .env they need no AWS.
 check-ai:
 	@test -f .env || (echo "No .env: cp .env.example .env in services/ai-vision and fill it in" && exit 1)
 	@if [ "$$AI_PROVIDER" = "gemini" ] && [ -n "$$GEMINI_API_KEY" ]; then echo "Gemini: using GEMINI_API_KEY from .env"; \
+	elif [ "$$AI_PROVIDER" = "openrouter" ] && [ -n "$$OPENROUTER_API_KEY" ]; then echo "OpenRouter: using OPENROUTER_API_KEY from .env"; \
 	else $(MAKE) --no-print-directory check-env; fi
 
 # SAM packages only CodeUri (this folder), so copy the contracts in for the build and remove
@@ -60,7 +62,10 @@ deploy: check-env build
 	  --no-confirm-changeset --no-fail-on-empty-changeset --parameter-overrides \
 	  Suffix=$(STACK_SUFFIX) RawBucket=$(RAW_BUCKET) MediaBucket=$(MEDIA_BUCKET) \
 	  CacheBucket=$(CACHE_BUCKET) AiMode=$(AI_MODE) NovaModelId=$(NOVA_MODEL_ID) \
-	  AiProvider=$(AI_PROVIDER) GeminiModel=$(GEMINI_MODEL) GeminiKeyParam=$(GEMINI_API_KEY_PARAM)
+	  AiProvider=$(AI_PROVIDER) GeminiModel=$(GEMINI_MODEL) GeminiKeyParam=$(GEMINI_API_KEY_PARAM) \
+	  $(if $(OPENROUTER_API_KEY_PARAM),OpenRouterKeyParam=$(OPENROUTER_API_KEY_PARAM)) \
+	  $(if $(OPENROUTER_MODELS),OpenRouterModels=$(OPENROUTER_MODELS)) \
+	  $(if $(OPENROUTER_FACE_MODELS),OpenRouterFaceModels=$(OPENROUTER_FACE_MODELS))
 
 eval-items: check-ai
 	$(PY) eval/run_eval.py items eval/golden/items
