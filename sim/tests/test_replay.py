@@ -1,0 +1,24 @@
+from __future__ import annotations
+
+import pytest
+
+from garmahat_sim.local import run_local
+from garmahat_sim.scenario import generate
+
+
+def test_mini_night_holds_the_invariants() -> None:
+    lines: list[str] = []
+    result = run_local(generate(42, "mini"), log=lines.append)
+    assert result.errors == [], result.errors
+    assert result.invariants.all_hold(), (result.line(), lines)
+    assert sorted(result.double_claim.values()) == [200, 409]  # two vans, one bundle: exactly one wins
+    assert result.need_change and result.need_change["ok"]  # the van on the road is re-planned
+    assert result.too_late == ["food_02"]  # the safety gate refused the late lot
+    assert result.passed
+
+
+@pytest.mark.slow
+def test_full_night_holds_the_invariants() -> None:
+    result = run_local(log=print)
+    print(f"{result.minutes} scenario minutes, {result.calls} API calls\n{result.line()}")
+    assert result.passed, result.errors[:10]
