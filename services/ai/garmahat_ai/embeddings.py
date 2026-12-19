@@ -27,9 +27,10 @@ GEMINI_EMBED_URL = "https://generativelanguage.googleapis.com/v1beta/models/{mod
 GEMINI_EMBED_MODEL = "gemini-embedding-001"
 TITAN_MODEL = "amazon.titan-embed-image-v1"
 
-# (merge at or above, possible at or above). Titan values are the plan's; gemini's are a starting
-# point until the golden-set eval sets them (precision for "merge" must reach 0.9).
-THRESHOLDS: dict[str, tuple[float, float]] = {"titan": (0.85, 0.70), "gemini": (0.92, 0.80)}
+# (merge at or above, possible at or above). Titan values are the plan's. Gemini compares descriptions,
+# not pictures, so it never merges: two different people (grey blanket, brown blanket, both lying on a
+# pavement) scored 0.968 while the same photo twice scored 0.956 (19 Dec). A coordinator decides.
+THRESHOLDS: dict[str, tuple[float, float]] = {"titan": (0.85, 0.70), "gemini": (math.inf, 0.80)}
 DIMENSIONS: dict[str, int] = {"titan": 1024, "gemini": 768}
 
 SCENE_SCHEMA: dict[str, Any] = {

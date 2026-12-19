@@ -137,6 +137,18 @@ def test_second_report_merges_into_a_first_one_that_has_no_vector() -> None:
     assert sorted(vectors.stored) == ["cas_01", "cas_03"]  # both are there for the next report
 
 
+def test_descriptions_alone_never_merge() -> None:
+    """Gemini embeds a description: similar-looking people score as high as the same photo."""
+    resp = find_duplicate(
+        REQ,
+        source=Source(case("cas_01")),
+        image=b"x",
+        vectors=Vectors({"cas_01": [1.0, 0.0]}),
+        embed=lambda _img: Embedding([1.0, 0.0], "gemini"),
+    )
+    assert resp.verdict is DedupVerdict.possible and resp.similarity == 1.0
+
+
 def test_a_different_person_nearby_is_not_merged_after_backfill() -> None:
     resp, _, _ = backfill_run({"media/new.jpg": [1.0, 0.0], "media/cas_01.jpg": [0.0, 1.0]}, photo_case("cas_01"))
     assert resp.verdict is DedupVerdict.none
