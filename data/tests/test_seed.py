@@ -85,7 +85,8 @@ def test_too_few_shelters_refused(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    ("text", "expected"), [("Men", "men"), ("WOMEN", "women"), ("Family", "family"), ("Pagoda tent", "general")]
+    ("text", "expected"),
+    [("Men", "men"), ("WOMEN", "women"), ("Family", "family"), ("Families", "family"), ("Pagoda tent", "general")],
 )
 def test_shelter_type(text: str, expected: str) -> None:
     assert build_seed._shelter_type(text) == expected
@@ -170,3 +171,13 @@ def test_overfull_shelter_allowed(tmp_path: Path) -> None:
     rows[0].update(capacity="0", last_night_occupancy="210")  # like the AIIMS subway in the research
     dumped = build_seed.build(_write(tmp_path, rows), date(2026, 12, 19), tmp_path / "out")
     assert dumped["sites"][0]["last_night_occupancy"] == 210
+
+
+def test_blank_occupancy_is_unknown_not_zero(tmp_path: Path) -> None:
+    """DUSIB's night-shelter list has capacity but no occupancy: the site carries None, not a made-up number."""
+    rows = _sample_rows()
+    rows[0].update(last_night_occupancy="")
+    dumped = build_seed.build(_write(tmp_path, rows), date(2026, 12, 19), tmp_path / "out")
+    site = dumped["sites"][0]
+    assert site["last_night_occupancy"] is None and site["occupancy_snapshot_at"] is None
+    assert dumped["sites"][1]["last_night_occupancy"] == 12  # rows with a number keep it

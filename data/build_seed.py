@@ -2,8 +2,8 @@
 
     python data/build_seed.py data/dusib_snapshot_2026-12-17.csv --night 2026-12-19
 
-The snapshot CSV needs: dusib_code, name, shelter_type, capacity, last_night_occupancy,
-snapshot_at_ist, lat, lng, pin_checked_m (distance in metres between our pin and the real
+The snapshot CSV needs: dusib_code, name, shelter_type, capacity, last_night_occupancy (blank when the
+source has none, e.g. DUSIB's shelter list), snapshot_at_ist, lat, lng, pin_checked_m (distance in metres between our pin and the real
 place, checked by hand on a map). Rows over 300 m, or not checked, stop the build unless
 --allow-unchecked is given for a dev-only seed.
 
@@ -39,7 +39,14 @@ _COLUMNS = ("dusib_code", "name", "shelter_type", "capacity", "last_night_occupa
 
 def _shelter_type(text: str) -> str:
     t = text.strip().lower()
-    for key, value in (("women", "women"), ("female", "women"), ("family", "family"), ("men", "men"), ("male", "men")):
+    keys = (
+        ("women", "women"),
+        ("female", "women"),
+        ("famil", "family"),
+        ("men", "men"),
+        ("male", "men"),
+    )  # "famil": Families
+    for key, value in keys:
         if key in t:
             return value
     return "general"
@@ -69,6 +76,9 @@ def shelters(snapshot: Path, allow_unchecked: bool) -> list[Site]:
         try:
             lat, lng = float(r["lat"]), float(r["lng"])
             snap = datetime.fromisoformat(r["snapshot_at_ist"].strip())
+            # DUSIB's shelter list has capacity but no occupancy; the occupancy report has both. Blank = unknown.
+            occupancy_raw = (r["last_night_occupancy"] or "").strip()
+            occupancy = int(occupancy_raw) if occupancy_raw else None
             site = Site(
                 site_id=f"sit_shelter_{i:02d}",
                 org_id=None,  # run by real agencies under DUSIB contract: we never name them
@@ -82,8 +92,10 @@ def shelters(snapshot: Path, allow_unchecked: bool) -> list[Site]:
                 shelter_type=_shelter_type(r["shelter_type"]),
                 dusib_code=code,
                 capacity=int(r["capacity"]),
-                last_night_occupancy=int(r["last_night_occupancy"]),
-                occupancy_snapshot_at=(snap if snap.tzinfo else snap.replace(tzinfo=IST)).astimezone(UTC),
+                last_night_occupancy=occupancy,
+                occupancy_snapshot_at=(snap if snap.tzinfo else snap.replace(tzinfo=IST)).astimezone(UTC)
+                if occupancy is not None
+                else None,
                 data_source="dusib_snapshot",
             )
         except (ValueError, TypeError, AttributeError) as e:  # pydantic's ValidationError is a ValueError
