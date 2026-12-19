@@ -1,5 +1,8 @@
 # TODO
 
+## Before submission
+- [ ] Decide whether to rename the project: other repos already use "Garmahat". The name appears in about 115 files, the Python packages and every AWS resource. Cheapest option: change only the public name (web app, README, docs, diagram) and keep the internal names.
+
 ## Food safety
 - [ ] Check the safe times against FSSAI Schedule 1, then update `WINDOWS` in `services/core/garmahat_core/food.py`. Placeholders now: hot 4 h, room temperature 2 h, chilled 12 h. Don't claim FSSAI compliance until this is done.
 

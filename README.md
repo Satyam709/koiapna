@@ -6,6 +6,27 @@ It does not compete with the government's rescue system. A street report hands o
 
 Built for the WeMakeDevs × AWS **Winter Hacks** (Dec 17–20, 2026). All code in this repository is written during the event. The `docs/` and `reports/` folders hold the design and planning done before the start, which the rules allow ("learning, planning and practice before it starts are fine").
 
+**Try it (dev):** https://dev.dasbsc331cnsj.amplifyapp.com
+
+## Architecture
+
+[![Garmahat AWS architecture](./docs/images/architecture.png)](./docs/architecture.md)
+
+How it works, and what is live today: [docs/architecture.md](./docs/architecture.md).
+
+## Screens
+
+Screenshots use fictional sample data.
+
+| Home | Give warmth | Street report | Volunteer |
+|---|---|---|---|
+| <img src="./docs/images/screens/home-en.png" width="200" alt="Home, English"> | <img src="./docs/images/screens/give-warmth-en.png" width="200" alt="Give warmth, English"> | <img src="./docs/images/screens/street-report-en.png" width="200" alt="Street report, English"> | <img src="./docs/images/screens/volunteer-en.png" width="200" alt="Volunteer task, English"> |
+| <img src="./docs/images/screens/home-hi.png" width="200" alt="Home, Hindi"> | <img src="./docs/images/screens/give-warmth-hi.png" width="200" alt="Give warmth, Hindi"> | <img src="./docs/images/screens/street-report-hi.png" width="200" alt="Street report, Hindi"> | <img src="./docs/images/screens/volunteer-hi.png" width="200" alt="Volunteer task, Hindi"> |
+
+**Coordinator dashboard**
+
+<img src="./docs/images/screens/coordinator.png" width="820" alt="Coordinator dashboard with night metrics and a live map of Delhi">
+
 ## Team
 
 | Person | Owns | Plan |
@@ -32,9 +53,9 @@ Built for the WeMakeDevs × AWS **Winter Hacks** (Dec 17–20, 2026). All code i
 ## Repo layout (being built)
 ```
 contracts/   shared models, OpenAPI, events, fixtures      (all)   ← ready: start at contracts/README.md
-services/core/   API + engine                            (Satyam; CORE-8 Venkatesh) ← runs locally, not yet deployed: services/core/README.md
+services/core/   API + engine                            (Satyam; CORE-8 Venkatesh) ← deployed to dev: services/core/README.md
 services/ai/     AI Lambdas + eval sets                  (Aditya, Venkatesh)
-web/             PWA + coordinator console               (Jayant)
+web/             PWA + coordinator console               (Jayant) ← deployed to dev: web/README.md
 infra/           shared SAM stack, CI                     (Satyam) ← deployed to dev (ap-southeast-2)
 data/            DUSIB snapshot + seed                    (Aditya)
 sim/             replay simulator + AI cache              (Venkatesh)
