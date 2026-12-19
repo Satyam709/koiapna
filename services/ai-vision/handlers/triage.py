@@ -18,7 +18,7 @@ from typing import Any
 from botocore.exceptions import BotoCoreError, ClientError
 from garmahat_contracts.ai import TriageRequest, TriageResponse
 from garmahat_contracts.models import TriageFacts, TriageResult
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from garmahat_vision import cache, images, risk_rules
 from garmahat_vision.blur import BlurUnavailable, blur_faces
@@ -28,6 +28,15 @@ from handlers._common import error, read_raw, s3
 log = logging.getLogger()
 log.setLevel(logging.INFO)
 IST = timezone(timedelta(hours=5, minutes=30))  # India has no daylight saving
+
+
+class Seen(BaseModel):
+    """What the AI saw in one photo: the only part of a triage answer safe to reuse on another night.
+    The score depends on the hour and weather, so it is always worked out fresh."""
+
+    blurred_key: str | None
+    faces_blurred: int
+    facts: TriageFacts | None
 
 
 def handler(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
@@ -40,11 +49,14 @@ def handler(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
         return error("BAD_REQUEST", "image_key, lat, lng, at (UTC, with offset), temp_c and wind_kmh are required.")
     hour_ist = req.at.astimezone(IST).hour
 
-    if cache.mode() == "cache":  # the replay: no S3 read, no AI call
+    photo = {"image_key": req.image_key}  # the key is only what the AI is given: not the time, place or weather
+    if cache.mode() in ("cache", "record"):  # no S3 read, no AI call on a hit
         try:
-            return _done(TriageResponse.model_validate(cache.load("triage", req)), "cache")
-        except ValidationError:  # a miss, or a corrupt or outdated entry: scored on weather and hour
-            return _done(_response(req, hour_ist, None, 0, None), "cache_miss")
+            seen = Seen.model_validate(cache.load("triage", photo))
+            return _done(_response(req, hour_ist, seen.blurred_key, seen.faces_blurred, seen.facts), "cache")
+        except ValidationError:  # a miss, or a corrupt or outdated entry
+            if cache.mode() == "cache":  # the replay never calls the AI: scored on weather and hour
+                return _done(_response(req, hour_ist, None, 0, None), "cache_miss")
 
     try:
         raw = read_raw(req.image_key)
@@ -57,7 +69,8 @@ def handler(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
     blurred_key, faces, facts = (None, 0, None) if blank else _live(images.to_jpeg(img), cache.input_hash(raw))
     resp = _response(req, hour_ist, blurred_key, faces, facts)
     if cache.mode() == "record" and (blank or (blurred_key and facts)):  # never record a fallback
-        cache.save("triage", req, resp.model_dump(mode="json"))
+        seen = Seen(blurred_key=blurred_key, faces_blurred=faces, facts=facts)
+        cache.save("triage", photo, seen.model_dump(mode="json"))
     return _done(resp, "ai" if facts else "rules")
 
 

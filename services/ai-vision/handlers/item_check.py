@@ -23,12 +23,12 @@ def handler(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
     except ValidationError:
         return error("BAD_REQUEST", "image_key is required.")
 
-    if cache.mode() == "cache":  # the replay: no S3 read, no AI call
+    if cache.mode() in ("cache", "record"):  # no S3 read, no AI call on a hit
         try:
-            result = ItemCheckResult.model_validate(cache.load("item_check", req))
+            return _done(ItemCheckResult.model_validate(cache.load("item_check", req)), source="cache")
         except ValidationError:  # a miss, or a corrupt or outdated entry
-            result = ItemCheckResult(facts=None, decision=item_rules.decide_item(None))
-        return _done(result, source="cache")
+            if cache.mode() == "cache":  # the replay never calls the AI
+                return _done(ItemCheckResult(facts=None, decision=item_rules.decide_item(None)), source="cache")
 
     try:
         img = images.load(read_raw(req.image_key))

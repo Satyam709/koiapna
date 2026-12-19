@@ -29,11 +29,12 @@ def handler(event: dict[str, Any], context: Any = None) -> dict[str, Any]:
     except ValidationError:
         return error("BAD_REQUEST", "image_key is required.")
 
-    if cache.mode() == "cache":  # the replay: no S3 read, no AI call
+    if cache.mode() in ("cache", "record"):  # no S3 read, no AI call on a hit
         try:
             return _done(BlurResponse.model_validate(cache.load("blur", req)), "cache")
         except ValidationError:
-            raise BlurUnavailable("no replay-cache entry for this photo") from None
+            if cache.mode() == "cache":  # the replay never calls the AI
+                raise BlurUnavailable("no replay-cache entry for this photo") from None
 
     try:
         raw = read_raw(req.image_key)

@@ -1,7 +1,7 @@
 """AI-6 replay cache: the public replay must make zero AI calls.
 
 AI_MODE=live    call the AI (default).
-AI_MODE=record  call the AI and save each complete response (run once before the demo).
+AI_MODE=record  use a saved answer when there is one, else call the AI and save it (run before the demo).
 AI_MODE=cache   answer only from saved responses, without reading S3 or calling the AI. A miss gets
                 the same fallback as an AI outage. Uploads expire from the raw bucket after a day,
                 so a replay must not need them.
@@ -41,7 +41,7 @@ def mode() -> str:
     return m
 
 
-def _key(kind: str, request: BaseModel) -> str:
+def _key(kind: str, request: BaseModel | dict[str, Any]) -> str:
     if kind not in LAMBDA_NAMES:
         raise ValueError(f"unknown cache kind {kind!r}")
     return f"{ai_cache_key(kind, request)}.json"
@@ -62,7 +62,7 @@ def _path(key: str) -> Path:
     return Path(os.environ.get("AI_CACHE_DIR", "sim/ai_cache")) / key
 
 
-def load(kind: str, request: BaseModel) -> Any:
+def load(kind: str, request: BaseModel | dict[str, Any]) -> Any:
     """The saved response for this request, or None on a miss or an unreadable entry."""
     key, bucket = _key(kind, request), _bucket()
     try:
@@ -82,7 +82,7 @@ def load(kind: str, request: BaseModel) -> Any:
         return None
 
 
-def save(kind: str, request: BaseModel, response: Any) -> None:
+def save(kind: str, request: BaseModel | dict[str, Any], response: Any) -> None:
     key, bucket = _key(kind, request), _bucket()
     body = json.dumps(response, ensure_ascii=False, sort_keys=True, indent=1)
     if bucket:
