@@ -17,6 +17,7 @@ from __future__ import annotations
 import base64
 import json
 import os
+import threading
 from collections.abc import Callable
 from typing import Any
 from urllib import error, request
@@ -35,6 +36,7 @@ class LlmUnavailable(Exception):
 
 
 _key_cache: dict[str, str] = {}
+_key_lock = threading.Lock()  # dedup embeds in threads, and creating boto3 clients isn't thread-safe
 
 
 def gemini_key() -> str | None:
@@ -43,12 +45,13 @@ def gemini_key() -> str | None:
     param = os.environ.get("GEMINI_API_KEY_PARAM")
     if not param:
         return None
-    if param not in _key_cache:
-        import boto3
+    with _key_lock:
+        if param not in _key_cache:
+            import boto3
 
-        resp = boto3.client("ssm").get_parameter(Name=param, WithDecryption=True)
-        _key_cache[param] = resp["Parameter"]["Value"]
-    return _key_cache[param]
+            resp = boto3.client("ssm").get_parameter(Name=param, WithDecryption=True)
+            _key_cache[param] = resp["Parameter"]["Value"]
+        return _key_cache[param]
 
 
 def provider() -> str:

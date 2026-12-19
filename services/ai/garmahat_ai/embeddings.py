@@ -81,6 +81,12 @@ def embed_provider() -> str:
     return "gemini" if has_key else "none"
 
 
+def index_name() -> str:
+    """The S3 Vectors index of the configured provider (same as ``Embedding.index_name``)."""
+    chosen = embed_provider()
+    return f"cases-{chosen}-{DIMENSIONS.get(chosen, 0)}"
+
+
 def normalise(vec: list[float]) -> list[float]:
     norm = math.sqrt(sum(v * v for v in vec))
     if norm == 0:

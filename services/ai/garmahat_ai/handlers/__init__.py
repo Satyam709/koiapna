@@ -43,6 +43,11 @@ def _client(name: str) -> Any:
     return _clients[name]
 
 
+def _media(key: str) -> bytes:
+    data: bytes = _client("s3").get_object(Bucket=os.environ["MEDIA_BUCKET"], Key=key)["Body"].read()
+    return data
+
+
 def _bedrock() -> Any:
     return _client("bedrock-runtime") if provider() == "bedrock" else None
 
@@ -96,8 +101,7 @@ def dedup(event: dict[str, Any], context: Any) -> dict[str, Any]:
     vectors = None
     if embed_provider() != "none" and req.blurred_key and os.environ.get("VECTOR_BUCKET"):
         try:
-            obj = _client("s3").get_object(Bucket=os.environ["MEDIA_BUCKET"], Key=req.blurred_key)
-            image = obj["Body"].read()
+            image = _media(req.blurred_key)
             vectors = S3VectorStore(_client("s3vectors"), os.environ["VECTOR_BUCKET"])
         except Exception:
             logger.exception("could not load the blurred image; distance and time only")
@@ -109,6 +113,7 @@ def dedup(event: dict[str, Any], context: Any) -> dict[str, Any]:
         image=image,
         vectors=vectors,
         embed=lambda img: embed_image(img, bedrock_client=bedrock),
+        load_image=_media,
     )
     logger.info("dedup", extra={"verdict": resp.verdict.value, "similarity": resp.similarity})
     return resp.model_dump(mode="json")
