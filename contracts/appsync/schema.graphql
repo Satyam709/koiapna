@@ -1,0 +1,48 @@
+# Garmahat live map events (AppSync, NONE data source).
+#
+# Core publishes every state change with publishMapEvent (IAM auth, from Lambda).
+# The coordinator console subscribes to onMapEvent (Cognito user pool, or API key
+# for the public replay page). The fields mirror garmahat_contracts.events.Event;
+# `payload` is the Event payload as a JSON string (AWSJSON).
+#
+# Resolvers: publishMapEvent uses a NONE data source with a pass-through resolver
+# that returns its arguments. See infra/shared.yaml.
+
+schema {
+  query: Query
+  mutation: Mutation
+  subscription: Subscription
+}
+
+type MapEvent @aws_iam @aws_api_key @aws_cognito_user_pools {
+  eventId: ID!
+  type: String!
+  entityId: ID!
+  entityType: String!
+  ts: AWSDateTime!
+  payload: AWSJSON!
+}
+
+type Query {
+  # AppSync requires a Query type. The map's initial state comes from REST GET /map/state.
+  ping: String @aws_iam @aws_api_key @aws_cognito_user_pools
+}
+
+type Mutation {
+  publishMapEvent(
+    eventId: ID!
+    type: String!
+    entityId: ID!
+    entityType: String!
+    ts: AWSDateTime!
+    payload: AWSJSON!
+  ): MapEvent @aws_iam
+}
+
+type Subscription {
+  # Optional filter by event type, e.g. onMapEvent(type: "TASK_CLAIMED").
+  onMapEvent(type: String): MapEvent
+    @aws_subscribe(mutations: ["publishMapEvent"])
+    @aws_api_key
+    @aws_cognito_user_pools
+}

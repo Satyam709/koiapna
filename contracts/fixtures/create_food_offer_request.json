@@ -1,0 +1,18 @@
+{
+  "lat": 28.56,
+  "lng": 77.25,
+  "address": "Fictional banquet hall kitchen, Ashram, Delhi",
+  "dishes": [
+    "dal makhani",
+    "jeera rice",
+    "roti"
+  ],
+  "portions": 80,
+  "veg": true,
+  "cooked_at": "2026-12-17T19:00:00Z",
+  "storage": "room_temp",
+  "pickup_by": "2026-12-17T20:15:00Z",
+  "checklist_ok": true,
+  "draft_id": null,
+  "notify": null
+}

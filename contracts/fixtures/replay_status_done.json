@@ -1,0 +1,16 @@
+{
+  "replay_id": "rpl_01",
+  "status": "done",
+  "speed": 20,
+  "seed": 42,
+  "started_at": "2026-12-19T04:30:00Z",
+  "finished_at": "2026-12-19T04:39:00Z",
+  "progress": 1.0,
+  "invariants": {
+    "double_claims": 0,
+    "expired_food_delivered": 0,
+    "ledger_balanced": true,
+    "unresolved": 0
+  },
+  "error": null
+}

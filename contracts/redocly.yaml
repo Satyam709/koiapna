@@ -1,0 +1,9 @@
+extends:
+  - recommended
+rules:
+  info-license: off
+  no-server-example.com: off
+  no-unused-components: off  # event payloads and AI Lambda types are published for TS on purpose
+  operation-4xx-response: error
+  no-invalid-media-type-examples: error
+  security-defined: off

@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "UNSUPPORTED_MEDIA_TYPE",
+    "message": "Please upload a JPEG, PNG or WebP photo.",
+    "details": null
+  }
+}

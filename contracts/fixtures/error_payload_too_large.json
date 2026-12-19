@@ -1,0 +1,9 @@
+{
+  "error": {
+    "code": "PAYLOAD_TOO_LARGE",
+    "message": "The photo is larger than 4 MB. Please retake it.",
+    "details": {
+      "max_bytes": 4194304
+    }
+  }
+}

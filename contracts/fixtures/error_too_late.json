@@ -1,0 +1,10 @@
+{
+  "error": {
+    "code": "TOO_LATE",
+    "message": "Thank you! This food can't reach anyone at least 30 minutes before it stops being safe, so we can't take it tonight.",
+    "details": {
+      "safe_until": "2026-12-17T21:00:00Z",
+      "earliest_arrival": "2026-12-17T20:45:00Z"
+    }
+  }
+}

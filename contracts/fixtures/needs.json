@@ -1,0 +1,94 @@
+[
+  {
+    "need_id": "ned_01",
+    "org_id": "org_02",
+    "type": "items",
+    "site_id": "sit_shelter_01",
+    "case_id": null,
+    "lat": 28.5747,
+    "lng": 77.2236,
+    "items": [
+      {
+        "item_type": "blanket",
+        "size": "adult",
+        "qty": 30,
+        "fulfilled": 0
+      }
+    ],
+    "meals": null,
+    "meals_fulfilled": 0,
+    "deadline": "2026-12-17T19:30:00Z",
+    "urgency": 3,
+    "status": "open",
+    "note": "Clean blankets only, please",
+    "created_at": "2026-12-17T17:10:00Z",
+    "updated_at": "2026-12-17T17:10:00Z"
+  },
+  {
+    "need_id": "ned_02",
+    "org_id": "org_02",
+    "type": "meals",
+    "site_id": "sit_shelter_02",
+    "case_id": null,
+    "lat": 28.5822,
+    "lng": 77.241,
+    "items": null,
+    "meals": 100,
+    "meals_fulfilled": 0,
+    "deadline": "2026-12-17T21:00:00Z",
+    "urgency": 2,
+    "status": "open",
+    "note": null,
+    "created_at": "2026-12-17T15:30:00Z",
+    "updated_at": "2026-12-17T15:30:00Z"
+  },
+  {
+    "need_id": "ned_03",
+    "org_id": "org_01",
+    "type": "items",
+    "site_id": "sit_op_01",
+    "case_id": null,
+    "lat": 28.589,
+    "lng": 77.2507,
+    "items": [
+      {
+        "item_type": "blanket",
+        "size": "adult",
+        "qty": 20,
+        "fulfilled": 0
+      },
+      {
+        "item_type": "jacket",
+        "size": "child",
+        "qty": 15,
+        "fulfilled": 0
+      }
+    ],
+    "meals": null,
+    "meals_fulfilled": 0,
+    "deadline": "2026-12-17T21:30:00Z",
+    "urgency": 2,
+    "status": "open",
+    "note": null,
+    "created_at": "2026-12-17T15:00:00Z",
+    "updated_at": "2026-12-17T15:00:00Z"
+  },
+  {
+    "need_id": "ned_04",
+    "org_id": null,
+    "type": "outreach",
+    "site_id": null,
+    "case_id": "cas_01",
+    "lat": 28.5689,
+    "lng": 77.2069,
+    "items": null,
+    "meals": null,
+    "meals_fulfilled": 0,
+    "deadline": "2026-12-17T21:00:00Z",
+    "urgency": 3,
+    "status": "open",
+    "note": null,
+    "created_at": "2026-12-17T20:01:00Z",
+    "updated_at": "2026-12-17T20:01:00Z"
+  }
+]

@@ -1,0 +1,24 @@
+{
+  "blurred_key": "media/cases/cas_high.jpg",
+  "faces_blurred": 1,
+  "triage": {
+    "facts": {
+      "person_visible": true,
+      "count": 1,
+      "posture": "lying",
+      "covering": "thin",
+      "apparent_age_group": "adult",
+      "confidence": 0.86
+    },
+    "risk": "HIGH",
+    "score": 7,
+    "reasons": [
+      "+3 temperature 4°C (below 5°C)",
+      "+1 thin covering",
+      "+2 lying down",
+      "+1 between midnight and 5 AM"
+    ],
+    "escalate_child": false,
+    "needs_review": false
+  }
+}

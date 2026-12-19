@@ -1,0 +1,9 @@
+{
+  "error": {
+    "code": "INVALID_TRANSITION",
+    "message": "GM-7K3P is already delivered and can't be scanned as received.",
+    "details": {
+      "current_status": "delivered"
+    }
+  }
+}

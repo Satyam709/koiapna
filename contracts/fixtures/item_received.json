@@ -1,0 +1,35 @@
+{
+  "item_code": "GM-7K3P",
+  "check_id": "chk_accept",
+  "item_type": "blanket",
+  "size": "adult",
+  "quantity": 1,
+  "condition": "good",
+  "facts": {
+    "item_type": "blanket",
+    "size": "adult",
+    "condition": "good",
+    "stains": false,
+    "quantity": 1,
+    "confidence": 0.93
+  },
+  "decision": {
+    "decision": "accept",
+    "reasons": [
+      "blanket, adult size",
+      "condition good, no stains"
+    ],
+    "message_en": "Thank you! This blanket is in good condition and will reach someone tonight.",
+    "message_hi": "धन्यवाद! यह कंबल अच्छी हालत में है और आज रात किसी ज़रूरतमंद तक पहुँचेगा।"
+  },
+  "donor_ref": "dnr_01",
+  "handoff": "drop_off",
+  "drop_site_id": "sit_cp_02",
+  "holder_site_id": "sit_cp_02",
+  "task_id": null,
+  "status": "received",
+  "delivered_to": null,
+  "proof_key": null,
+  "created_at": "2026-12-17T13:35:00Z",
+  "updated_at": "2026-12-17T14:40:00Z"
+}

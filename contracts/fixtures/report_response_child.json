@@ -1,0 +1,52 @@
+{
+  "case": {
+    "case_id": "cas_02",
+    "lat": 28.5833,
+    "lng": 77.25,
+    "geohash": "ttnftg7tz",
+    "note": null,
+    "has_photo": true,
+    "blurred_image_key": "media/cases/cas_02.jpg",
+    "triage": {
+      "facts": {
+        "person_visible": true,
+        "count": 2,
+        "posture": "sitting",
+        "covering": "none",
+        "apparent_age_group": "child",
+        "confidence": 0.78
+      },
+      "risk": "HIGH",
+      "score": 7,
+      "reasons": [
+        "child visible: escalate to coordinator (Childline 1098)",
+        "+3 temperature 4°C (below 5°C)",
+        "+3 no covering",
+        "+1 between midnight and 5 AM"
+      ],
+      "escalate_child": true,
+      "needs_review": false
+    },
+    "merged_into": null,
+    "possible_duplicate_of": null,
+    "merged_count": 0,
+    "status": "new",
+    "outcome": null,
+    "followup_answer": null,
+    "handed_to_dusib_at": null,
+    "reported_at": "2026-12-17T20:04:00Z",
+    "updated_at": "2026-12-17T20:04:00Z"
+  },
+  "dusib": {
+    "call": "14461",
+    "whatsapp": "+919871013284",
+    "whatsapp_url": "https://wa.me/919871013284?text=Person%20out%20in%20the%20cold%20near%2028.5833%2C%2077.2500%2C%20reported%20at%2001%3A34%20IST.%20Map%3A%20https%3A//maps.google.com/%3Fq%3D28.5833%2C77.2500",
+    "prefill_text": "Person out in the cold near 28.5833, 77.2500, reported at 01:34 IST. Map: https://maps.google.com/?q=28.5833,77.2500"
+  },
+  "child_escalation": {
+    "childline": "1098",
+    "police": "112",
+    "message_en": "A child may be out in the cold. Call Childline 1098 now, or police 112 if the child is in danger.",
+    "message_hi": "एक बच्चा ठंड में बाहर हो सकता है। अभी चाइल्डलाइन 1098 पर कॉल करें, ख़तरा हो तो पुलिस 112 पर।"
+  }
+}

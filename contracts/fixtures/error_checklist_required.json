@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "CHECKLIST_REQUIRED",
+    "message": "Please confirm the food is untouched kitchen surplus and covered.",
+    "details": null
+  }
+}

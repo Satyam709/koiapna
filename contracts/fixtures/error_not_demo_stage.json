@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "NOT_DEMO_STAGE",
+    "message": "Replays run only on the demo stage.",
+    "details": null
+  }
+}

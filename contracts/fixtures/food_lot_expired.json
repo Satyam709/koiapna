@@ -1,0 +1,23 @@
+{
+  "offer_id": "ofr_02",
+  "donor_ref": "dnr_03",
+  "lat": 28.64,
+  "lng": 77.22,
+  "dishes": [
+    "veg pulao",
+    "raita"
+  ],
+  "portions": 40,
+  "portions_allocated": 0,
+  "portions_delivered": 0,
+  "veg": true,
+  "cooked_at": "2026-12-17T16:30:00Z",
+  "storage": "room_temp",
+  "safe_until": "2026-12-17T18:30:00Z",
+  "pickup_by": null,
+  "checklist_ok": true,
+  "status": "expired_unclaimed",
+  "status_reason": "No volunteer could reach it 30 minutes before safe-until (3 candidates timed out).",
+  "created_at": "2026-12-17T17:20:00Z",
+  "updated_at": "2026-12-17T18:00:00Z"
+}

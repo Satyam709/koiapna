@@ -1,0 +1,18 @@
+{
+  "task_id": "tsk_01",
+  "volunteer_id": "vol_02",
+  "from_need_id": "ned_01",
+  "drop_qty": 10,
+  "surplus_qty": 20,
+  "new_need_id": "ned_03",
+  "new_drop": {
+    "site_id": "sit_op_01",
+    "name": "Outreach point 01 · Nizamuddin",
+    "lat": 28.589,
+    "lng": 77.2507,
+    "address": null
+  },
+  "extra_minutes": 6,
+  "message_en": "Drop 10 at Shelter 01 · Kasturba Nagar. Take 20 to Outreach point 01 · Nizamuddin (+6 min).",
+  "message_hi": "शेल्टर 01 · कस्तूरबा नगर पर 10 उतारें। बाकी 20 आउटरीच पॉइंट 01 · निज़ामुद्दीन ले जाएँ (+6 मिनट)।"
+}

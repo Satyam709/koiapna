@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": "RATE_LIMITED",
+    "message": "Too many reports from this device. Please wait a few minutes.",
+    "details": null
+  }
+}

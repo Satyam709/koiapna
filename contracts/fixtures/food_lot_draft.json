@@ -1,0 +1,16 @@
+{
+  "draft_id": "drf_01",
+  "transcript": "do degh dal makhani, 200 roti, 9 baje bana",
+  "dishes": [
+    "dal makhani",
+    "roti"
+  ],
+  "portions": 200,
+  "veg": true,
+  "cooked_at": "2026-12-17T15:30:00Z",
+  "storage": null,
+  "missing": [
+    "storage"
+  ],
+  "to_confirm": true
+}
