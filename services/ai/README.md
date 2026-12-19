@@ -1,4 +1,4 @@
-# services/ai: language, voice and duplicates (Venkatesh)
+# services/ai: language, voice, duplicates and the coordinator assistant (Venkatesh)
 
 | Lambda (`<name>-<stage>`) | Task | In → out (`garmahat_contracts.ai`) |
 |---|---|---|
@@ -6,8 +6,33 @@
 | `garmahat-ai-tts` | AI-4 | `TtsRequest` → `TtsResponse` (Polly Kajal, neural, `media/tts/*.mp3`) |
 | `garmahat-ai-report` | AI-5 | `ReportRequest` → `ReportText` (every number checked; template after two misses) |
 | `garmahat-ai-dedup` | AI-3 | `DedupRequest` → `DedupResponse` (150 m / 45 min from the Cases table, image similarity in S3 Vectors) |
+| `garmahat-ai-agent` | AI-7 | `POST /agent/ask {question}` → `{answer, tools_used, source}` (Strands agent, own stack) |
 
 Aditya's Lambdas (item check, triage, blur, replay cache) live next to these in the same folder.
+
+## AI-7 coordinator assistant
+A Strands agent the night desk can ask in Hindi or English: "which shelters have no food tonight?",
+"is any food about to go to waste?", "which reports have nobody on the way?", "how many blankets so far?".
+
+- **Read-only by construction.** Its only client (`coordinator.ReadOnlyApi`) has a `get` method and
+  nothing else, over `GET /map/state` and `GET /metrics/night`. Asked to assign or claim, it says to
+  use the console.
+- **The coordinator's own login.** `/agent/ask` sits behind an HTTP API with a JWT authorizer on the
+  shared user pool and web client; the handler allows only the `coordinator` and `admin` groups and
+  passes the caller's ID token on to core. No service account or stored password.
+- **Tools:** `list_open_needs`, `list_uncovered_cases`, `shelters_without_food_tonight`,
+  `food_at_risk`, `get_metrics`. One `/map/state` read per question.
+- **Model:** native Strands `GeminiModel` (`gemini-3.5-flash-lite`); the OpenAI-compatible endpoint
+  rejects Gemini 3 tool calls. `AI_PROVIDER=bedrock` switches to Nova. If the model fails, the food,
+  food-at-risk and uncovered-report questions are answered straight from the tools; anything else
+  gets "unavailable", never a guess.
+- Its own stack (`garmahat-ai-agent-<stage>`): Strands and the Gemini SDK are large, and the
+  language Lambdas stay small.
+
+```sh
+make -C services/ai deploy-agent STAGE=dev CORE_API_URL=https://<core api id>.execute-api.ap-southeast-2.amazonaws.com/dev
+curl -X POST "$AGENT_ASK_URL" -H "Authorization: Bearer $ID_TOKEN" -d '{"question":"आज रात किन शेल्टर में खाना नहीं है?"}'
+```
 
 ## Failure rule
 An AI service failing never fails the call: voice returns an empty draft (the typed form), the
