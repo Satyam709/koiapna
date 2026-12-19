@@ -1,0 +1,361 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >-
+  garmahat-core-<stage>: REST API and engine. Owned by Satyam. Imports the garmahat-shared-<stage> exports.
+
+Parameters:
+  Stage:
+    Type: String
+    Default: dev
+  AiMode:
+    Type: String
+    Default: live
+    AllowedValues: [live, cache, fake]
+    Description: fake serves contracts/fixtures (until the AI Lambdas are deployed).
+  TimeScale:
+    Type: Number
+    Default: 1
+    Description: 20 on the demo stage, so a 180 s claim wait takes 9 s in the replay.
+  WeatherTempC:
+    Type: String
+    Default: ""
+    Description: Pin the temperature for the demo and replay (empty uses the live weather).
+  SenderEmail:
+    Type: String
+    Default: ""
+    Description: Verified SES sender for donor emails (empty sends none).
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Architectures: [x86_64]
+    MemorySize: 1024
+    Timeout: 29
+    Environment:
+      Variables:
+        STAGE: !Ref Stage
+        AI_MODE: !Ref AiMode
+        POWERTOOLS_SERVICE_NAME: garmahat-core
+        TABLE_ORGS: { "Fn::ImportValue": !Sub "garmahat-${Stage}-OrgsTable" }
+        TABLE_SITES: { "Fn::ImportValue": !Sub "garmahat-${Stage}-SitesTable" }
+        TABLE_STOCK: { "Fn::ImportValue": !Sub "garmahat-${Stage}-StockTable" }
+        TABLE_NEEDS: { "Fn::ImportValue": !Sub "garmahat-${Stage}-NeedsTable" }
+        TABLE_ITEM_CHECKS: { "Fn::ImportValue": !Sub "garmahat-${Stage}-ItemChecksTable" }
+        TABLE_ITEMS: { "Fn::ImportValue": !Sub "garmahat-${Stage}-ItemsTable" }
+        TABLE_FOOD_LOTS: { "Fn::ImportValue": !Sub "garmahat-${Stage}-FoodLotsTable" }
+        TABLE_CASES: { "Fn::ImportValue": !Sub "garmahat-${Stage}-CasesTable" }
+        TABLE_TASKS: { "Fn::ImportValue": !Sub "garmahat-${Stage}-TasksTable" }
+        TABLE_VOLUNTEERS: { "Fn::ImportValue": !Sub "garmahat-${Stage}-VolunteersTable" }
+        TABLE_EVENTS: { "Fn::ImportValue": !Sub "garmahat-${Stage}-EventsTable" }
+        TABLE_IDEMPOTENCY: { "Fn::ImportValue": !Sub "garmahat-${Stage}-IdempotencyTable" }
+        TABLE_REPLAYS: { "Fn::ImportValue": !Sub "garmahat-${Stage}-ReplaysTable" }
+        RAW_BUCKET: { "Fn::ImportValue": !Sub "garmahat-${Stage}-RawBucket" }
+        MEDIA_BUCKET: { "Fn::ImportValue": !Sub "garmahat-${Stage}-MediaBucket" }
+        MAP_EVENTS_URL: { "Fn::ImportValue": !Sub "garmahat-${Stage}-MapEventsGraphQLUrl" }
+        LOCATION_ROUTE_CALCULATOR: { "Fn::ImportValue": !Sub "garmahat-${Stage}-LocationRouteCalculatorName" }
+        SMS_ALLOW_LIST_PARAM: { "Fn::ImportValue": !Sub "garmahat-${Stage}-SmsAllowListParamName" }
+        COLD_NIGHT_PARAM: { "Fn::ImportValue": !Sub "garmahat-${Stage}-ColdNightParamName" }
+        # Built from the name, not !Ref: the workflow's own Lambda starts executions, and !Ref would be circular.
+        TASK_WORKFLOW_ARN: !Sub arn:aws:states:${AWS::Region}:${AWS::AccountId}:stateMachine:garmahat-task-${Stage}
+        TIME_SCALE: !Ref TimeScale
+        WEATHER_TEMP_C: !Ref WeatherTempC
+        SENDER_EMAIL: !Ref SenderEmail
+        ALERTS_TOPIC_ARN: { "Fn::ImportValue": !Sub "garmahat-${Stage}-AlertsTopicArn" }
+
+Resources:
+  Api:
+    Type: AWS::Serverless::Api
+    Properties:
+      Name: !Sub garmahat-${Stage}
+      StageName: !Ref Stage
+      BinaryMediaTypes: ["multipart~1form-data"]
+      MethodSettings:
+        # Public endpoints take no login, so the stage-wide throttle is the abuse limit.
+        - { HttpMethod: "*", ResourcePath: "/*", ThrottlingRateLimit: 50, ThrottlingBurstLimit: 100 }
+      Cors:
+        AllowOrigin: "'*'"
+        AllowHeaders: "'Authorization,Content-Type,Idempotency-Key'"
+        AllowMethods: "'GET,POST,PATCH,OPTIONS'"
+      Auth:
+        AddDefaultAuthorizerToCorsPreflight: false
+        Authorizers:
+          Cognito:
+            UserPoolArn: { "Fn::ImportValue": !Sub "garmahat-${Stage}-UserPoolArn" }
+      GatewayResponses:  # errors API Gateway answers itself keep the contract's shape
+        UNAUTHORIZED:
+          StatusCode: 401
+          ResponseParameters:
+            Headers: { Access-Control-Allow-Origin: "'*'" }
+          ResponseTemplates:
+            application/json: '{"error":{"code":"UNAUTHORIZED","message":"Please sign in.","details":null}}'
+        THROTTLED:
+          StatusCode: 429
+          ResponseParameters:
+            Headers: { Access-Control-Allow-Origin: "'*'" }
+          ResponseTemplates:
+            application/json: '{"error":{"code":"RATE_LIMITED","message":"Too many requests. Try again in a moment.","details":null}}'
+        REQUEST_TOO_LARGE:
+          StatusCode: 413
+          ResponseParameters:
+            Headers: { Access-Control-Allow-Origin: "'*'" }
+          ResponseTemplates:
+            application/json: '{"error":{"code":"PAYLOAD_TOO_LARGE","message":"That file is too big. Please send at most 4 MB.","details":null}}'
+        MISSING_AUTHENTICATION_TOKEN:  # what API Gateway calls an unknown path
+          StatusCode: 404
+          ResponseParameters:
+            Headers: { Access-Control-Allow-Origin: "'*'" }
+          ResponseTemplates:
+            application/json: '{"error":{"code":"NOT_FOUND","message":"There is nothing at this address.","details":null}}'
+        DEFAULT_5XX:
+          ResponseParameters:
+            Headers: { Access-Control-Allow-Origin: "'*'" }
+          ResponseTemplates:
+            application/json: '{"error":{"code":"INTERNAL","message":"Something went wrong on our side. Please try again.","details":null}}'
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub garmahat-core-api-${Stage}
+      CodeUri: .
+      Handler: garmahat_core.api.app.handler
+      Environment:
+        Variables:
+          REPLAN_BY_STREAM: "1"
+      Policies:
+        - !Ref EnginePolicy
+      Events:
+        # routes:start (generated from garmahat_core.api by scripts/gen_routes.py; do not edit)
+        PostFoodOffers:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: POST, Path: "/food-offers", Auth: { Authorizer: NONE } }
+        PostFoodOffersVoice:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: POST, Path: "/food-offers/voice", Auth: { Authorizer: NONE } }
+        GetFoodOffersByOfferId:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: GET, Path: "/food-offers/{offer_id}", Auth: { Authorizer: NONE } }
+        PostItemsCheck:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: POST, Path: "/items/check", Auth: { Authorizer: NONE } }
+        PostItems:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: POST, Path: "/items", Auth: { Authorizer: NONE } }
+        GetItemsByItemCode:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: GET, Path: "/items/{item_code}", Auth: { Authorizer: NONE } }
+        PostItemsByItemCodeScan:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: POST, Path: "/items/{item_code}/scan", Auth: { Authorizer: Cognito } }
+        PostUploadsProof:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: POST, Path: "/uploads/proof", Auth: { Authorizer: Cognito } }
+        GetMedia:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: GET, Path: "/media", Auth: { Authorizer: NONE } }
+        GetNeedsSummary:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: GET, Path: "/needs/summary", Auth: { Authorizer: NONE } }
+        GetNeeds:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: GET, Path: "/needs", Auth: { Authorizer: Cognito } }
+        PostNeeds:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: POST, Path: "/needs", Auth: { Authorizer: Cognito } }
+        GetNeedsByNeedId:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: GET, Path: "/needs/{need_id}", Auth: { Authorizer: Cognito } }
+        PatchNeedsByNeedId:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: PATCH, Path: "/needs/{need_id}", Auth: { Authorizer: Cognito } }
+        PostReports:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: POST, Path: "/reports", Auth: { Authorizer: NONE } }
+        PostReportsByCaseIdFollowup:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: POST, Path: "/reports/{case_id}/followup", Auth: { Authorizer: NONE } }
+        PostReportsByCaseIdDusibHandoff:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: POST, Path: "/reports/{case_id}/dusib-handoff", Auth: { Authorizer: NONE } }
+        GetCases:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: GET, Path: "/cases", Auth: { Authorizer: Cognito } }
+        GetCasesByCaseId:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: GET, Path: "/cases/{case_id}", Auth: { Authorizer: Cognito } }
+        PostCasesByCaseIdReview:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: POST, Path: "/cases/{case_id}/review", Auth: { Authorizer: Cognito } }
+        GetHealth:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: GET, Path: "/health", Auth: { Authorizer: NONE } }
+        GetMe:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: GET, Path: "/me", Auth: { Authorizer: Cognito } }
+        GetSites:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: GET, Path: "/sites", Auth: { Authorizer: NONE } }
+        GetSitesBySiteId:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: GET, Path: "/sites/{site_id}", Auth: { Authorizer: NONE } }
+        GetStock:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: GET, Path: "/stock", Auth: { Authorizer: Cognito } }
+        GetTasks:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: GET, Path: "/tasks", Auth: { Authorizer: Cognito } }
+        GetTasksByTaskId:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: GET, Path: "/tasks/{task_id}", Auth: { Authorizer: Cognito } }
+        PostTasksByTaskIdClaim:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: POST, Path: "/tasks/{task_id}/claim", Auth: { Authorizer: Cognito } }
+        PostTasksByTaskIdDecline:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: POST, Path: "/tasks/{task_id}/decline", Auth: { Authorizer: Cognito } }
+        PostTasksByTaskIdPickup:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: POST, Path: "/tasks/{task_id}/pickup", Auth: { Authorizer: Cognito } }
+        PostTasksByTaskIdDeliver:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: POST, Path: "/tasks/{task_id}/deliver", Auth: { Authorizer: Cognito } }
+        PostTasksByTaskIdRelease:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: POST, Path: "/tasks/{task_id}/release", Auth: { Authorizer: Cognito } }
+        PostTasksByTaskIdAssign:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: POST, Path: "/tasks/{task_id}/assign", Auth: { Authorizer: Cognito } }
+        PostTasksByTaskIdCancel:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: POST, Path: "/tasks/{task_id}/cancel", Auth: { Authorizer: Cognito } }
+        PostTasksByTaskIdReceipt:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: POST, Path: "/tasks/{task_id}/receipt", Auth: { Authorizer: Cognito } }
+        GetVolunteers:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: GET, Path: "/volunteers", Auth: { Authorizer: Cognito } }
+        PatchVolunteersByVolunteerId:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: PATCH, Path: "/volunteers/{volunteer_id}", Auth: { Authorizer: Cognito } }
+        GetMapState:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: GET, Path: "/map/state", Auth: { Authorizer: Cognito } }
+        # routes:end
+
+  # ------------------------------------------------------------------ engine
+  EnginePolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      Description: What every core Lambda may touch, on this stage only.
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action:
+              - dynamodb:GetItem
+              - dynamodb:PutItem
+              - dynamodb:UpdateItem
+              - dynamodb:DeleteItem
+              - dynamodb:ConditionCheckItem
+              - dynamodb:Query
+              - dynamodb:Scan
+            Resource:
+              - !Sub arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/garmahat-${Stage}-*
+          - Effect: Allow
+            Action: [s3:PutObject, s3:GetObject]
+            Resource:
+              - !Sub arn:aws:s3:::garmahat-${Stage}-raw-${AWS::AccountId}/*
+              - !Sub arn:aws:s3:::garmahat-${Stage}-media-${AWS::AccountId}/*
+          - Effect: Allow
+            Action: lambda:InvokeFunction
+            Resource: !Sub arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:garmahat-ai-*-${Stage}
+          - Effect: Allow
+            Action: appsync:GraphQL
+            Resource:
+              - Fn::Sub:
+                  - ${Arn}/types/Mutation/fields/publishMapEvent
+                  - Arn: { "Fn::ImportValue": !Sub "garmahat-${Stage}-MapEventsApiArn" }
+          - Effect: Allow
+            Action: geo:CalculateRouteMatrix
+            Resource: !Sub arn:aws:geo:${AWS::Region}:${AWS::AccountId}:route-calculator/garmahat-${Stage}-routes
+          - Effect: Allow
+            Action: ssm:GetParameter
+            Resource: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/garmahat/${Stage}/*
+          - Effect: Allow
+            Action: sns:Publish
+            Resource: { "Fn::ImportValue": !Sub "garmahat-${Stage}-AlertsTopicArn" }
+          - Effect: Allow  # phone numbers only (every topic is an ARN); notify.sms also checks the team allow-list
+            Action: sns:Publish
+            NotResource: "arn:aws:sns:*:*:*"
+          - Effect: Allow
+            Action: ses:SendEmail
+            Resource: "*"
+          - Effect: Allow
+            Action: states:StartExecution
+            Resource: !Sub arn:aws:states:${AWS::Region}:${AWS::AccountId}:stateMachine:garmahat-task-${Stage}
+          - Effect: Allow
+            Action: states:SendTaskSuccess
+            Resource: !Sub arn:aws:states:${AWS::Region}:${AWS::AccountId}:stateMachine:garmahat-task-${Stage}
+
+  WorkflowFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub garmahat-core-workflow-${Stage}
+      CodeUri: .
+      Handler: garmahat_core.workflow.handler
+      Environment:
+        Variables:
+          API_BASE_URL: !Sub https://${Api}.execute-api.${AWS::Region}.amazonaws.com/${Stage}
+      Policies: [!Ref EnginePolicy]
+
+  TaskWorkflow:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      Name: !Sub garmahat-task-${Stage}
+      Type: STANDARD
+      DefinitionUri: statemachine/task_workflow.asl.json
+      DefinitionSubstitutions:
+        WorkflowFunctionArn: !GetAtt WorkflowFunction.Arn
+      Policies:
+        - LambdaInvokePolicy: { FunctionName: !Ref WorkflowFunction }
+
+  ReplannerFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub garmahat-core-replanner-${Stage}
+      CodeUri: .
+      Handler: garmahat_core.replanner.stream_handler
+      Timeout: 60
+      Policies: [!Ref EnginePolicy]
+      Events:
+        NeedChanged:
+          Type: DynamoDB
+          Properties:
+            Stream: { "Fn::ImportValue": !Sub "garmahat-${Stage}-NeedsTableStreamArn" }
+            StartingPosition: LATEST
+            BatchSize: 10
+            MaximumRetryAttempts: 3
+            FunctionResponseTypes: [ReportBatchItemFailures]
+            FilterCriteria:
+              Filters:
+                - Pattern: '{"eventName":["MODIFY"]}'
+
+  SweepFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub garmahat-core-sweep-${Stage}
+      CodeUri: .
+      Handler: garmahat_core.sweep.handler
+      Timeout: 55
+      Policies: [!Ref EnginePolicy]
+      Events:
+        EveryMinute:
+          Type: ScheduleV2
+          Properties: { ScheduleExpression: rate(1 minute) }
+
+Outputs:
+  ApiUrl:
+    Value: !Sub https://${Api}.execute-api.${AWS::Region}.amazonaws.com/${Stage}
+    Export: { Name: !Sub "garmahat-${Stage}-ApiUrl" }
+  TaskWorkflowArn:
+    Value: !Ref TaskWorkflow
+    Export: { Name: !Sub "garmahat-${Stage}-TaskWorkflowArn" }

@@ -1,0 +1,12 @@
+version = 0.1
+
+[default.build.parameters]
+template_file = ".sam-src/template.yaml"
+
+[default.deploy.parameters]
+stack_name = "garmahat-core-dev"
+region = "us-east-1"
+resolve_s3 = true
+capabilities = "CAPABILITY_IAM"
+parameter_overrides = "Stage=dev AiMode=fake"
+fail_on_empty_changeset = false

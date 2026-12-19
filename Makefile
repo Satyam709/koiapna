@@ -24,7 +24,7 @@ mock:                       ## Prism mock of the API on :4010 (for web and sim)
 	$(MAKE) -C contracts mock
 
 lint-infra:
-	.venv/bin/cfn-lint --ignore-checks W3002 -- infra/shared.yaml
+	.venv/bin/cfn-lint --ignore-checks W3002 -- infra/shared.yaml services/core/template.yaml
 
 deploy-shared:              ## deploy garmahat-shared-$(STAGE) (needs AWS credentials)
 	sam deploy --template-file infra/shared.yaml --stack-name garmahat-shared-$(STAGE) \

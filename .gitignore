@@ -32,3 +32,4 @@ samconfig.local.toml
 # Python packaging
 *.egg-info/
 build/
+.sam-src/
