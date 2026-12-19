@@ -1,0 +1,152 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Garmahat AI Lambdas owned by Venkatesh: garmahat-ai-voice-food, -tts, -report, -dedup.
+  Names match garmahat_contracts.ai.LAMBDA_NAMES so core's AiClient finds them. Buckets and the
+  Cases table come from the shared stack (garmahat-shared-<stage>).
+
+Parameters:
+  Stage:
+    Type: String
+    Default: dev
+  AiMode:
+    Type: String
+    Default: live
+    AllowedValues: [live, cache]
+    Description: cache = read the replay AI cache first (demo stage)
+  AiProvider:
+    Type: String
+    Default: gemini
+    AllowedValues: [gemini, bedrock, rules]
+    Description: model for text and photos; bedrock once the account has Bedrock access
+  EmbedProvider:
+    Type: String
+    Default: gemini
+    AllowedValues: [gemini, titan, none]
+  GeminiKeyParam:
+    Type: String
+    Default: /garmahat/gemini_api_key
+    Description: SSM SecureString with the Google AI Studio key (created outside git)
+  VectorBucket:
+    Type: String
+    Default: ""
+    Description: S3 Vectors bucket for dedup; empty = distance and time only
+
+Conditions:
+  HasVectors: !Not [!Equals [!Ref VectorBucket, ""]]
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Architectures: [x86_64]
+    CodeUri: .
+    Tracing: Active
+    Environment:
+      Variables:
+        STAGE: !Ref Stage
+        AI_MODE: !Ref AiMode
+        AI_PROVIDER: !Ref AiProvider
+        EMBED_PROVIDER: !Ref EmbedProvider
+        GEMINI_API_KEY_PARAM: !Ref GeminiKeyParam
+        RAW_BUCKET: !ImportValue { "Fn::Sub": "garmahat-${Stage}-RawBucket" }
+        MEDIA_BUCKET: !ImportValue { "Fn::Sub": "garmahat-${Stage}-MediaBucket" }
+        CACHE_BUCKET: !ImportValue { "Fn::Sub": "garmahat-${Stage}-CacheBucket" }
+        POWERTOOLS_SERVICE_NAME: garmahat-ai
+
+Resources:
+  ModelAccess:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action: [ssm:GetParameter]
+            Resource: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${GeminiKeyParam}
+          - Effect: Allow
+            Action: [kms:Decrypt]
+            Resource: "*"
+            Condition:
+              StringEquals:
+                kms:ViaService: !Sub ssm.${AWS::Region}.amazonaws.com
+          - Effect: Allow
+            Action: [bedrock:InvokeModel, bedrock:Converse]
+            Resource:
+              - !Sub arn:aws:bedrock:${AWS::Region}::foundation-model/amazon.nova-*
+              - !Sub arn:aws:bedrock:${AWS::Region}::foundation-model/amazon.titan-embed-image-v1
+          - Effect: Allow
+            Action: [s3:GetObject]
+            Resource:
+              - !Sub
+                - arn:aws:s3:::${Bucket}/*
+                - Bucket: !ImportValue { "Fn::Sub": "garmahat-${Stage}-CacheBucket" }
+
+  VoiceFoodFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub garmahat-ai-voice-food-${Stage}
+      Handler: garmahat_ai.handlers.voice_food
+      MemorySize: 512
+      Timeout: 25
+      Policies:
+        - !Ref ModelAccess
+        - S3CrudPolicy: { BucketName: !ImportValue { "Fn::Sub": "garmahat-${Stage}-RawBucket" } }
+        - Statement:
+            - Effect: Allow
+              Action: [transcribe:StartTranscriptionJob, transcribe:GetTranscriptionJob]
+              Resource: "*"
+
+  TtsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub garmahat-ai-tts-${Stage}
+      Handler: garmahat_ai.handlers.tts
+      MemorySize: 256
+      Timeout: 8
+      Policies:
+        - S3CrudPolicy: { BucketName: !ImportValue { "Fn::Sub": "garmahat-${Stage}-MediaBucket" } }
+        - Statement:
+            - Effect: Allow
+              Action: [polly:SynthesizeSpeech]
+              Resource: "*"
+
+  ReportFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub garmahat-ai-report-${Stage}
+      Handler: garmahat_ai.handlers.report
+      MemorySize: 256
+      Timeout: 30
+      Policies:
+        - !Ref ModelAccess
+
+  DedupFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub garmahat-ai-dedup-${Stage}
+      Handler: garmahat_ai.handlers.dedup
+      MemorySize: 512
+      Timeout: 6
+      Environment:
+        Variables:
+          TABLE_CASES: !ImportValue { "Fn::Sub": "garmahat-${Stage}-CasesTable" }
+          VECTOR_BUCKET: !Ref VectorBucket
+      Policies:
+        - !Ref ModelAccess
+        - DynamoDBReadPolicy: { TableName: !ImportValue { "Fn::Sub": "garmahat-${Stage}-CasesTable" } }
+        - S3ReadPolicy: { BucketName: !ImportValue { "Fn::Sub": "garmahat-${Stage}-MediaBucket" } }
+        - !If
+          - HasVectors
+          - Statement:
+              - Effect: Allow
+                Action: [s3vectors:CreateIndex, s3vectors:GetIndex, s3vectors:PutVectors, s3vectors:GetVectors]
+                Resource:
+                  - !Sub arn:aws:s3vectors:${AWS::Region}:${AWS::AccountId}:bucket/${VectorBucket}
+                  - !Sub arn:aws:s3vectors:${AWS::Region}:${AWS::AccountId}:bucket/${VectorBucket}/*
+          - !Ref AWS::NoValue
+
+Outputs:
+  VoiceFoodFunction: { Value: !Ref VoiceFoodFunction }
+  TtsFunction: { Value: !Ref TtsFunction }
+  ReportFunction: { Value: !Ref ReportFunction }
+  DedupFunction: { Value: !Ref DedupFunction }
