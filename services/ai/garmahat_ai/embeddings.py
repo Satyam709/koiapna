@@ -1,7 +1,7 @@
 """Swappable image embeddings for merging duplicate street reports (AI-3).
 
     EMBED_PROVIDER = titan | gemini | openrouter | none
-                     (default: gemini, then openrouter, if its key is configured; else none)
+                     (default: openrouter, then gemini, if its key is configured; else none)
 
 - titan : Amazon Titan Multimodal Embeddings G1 on Bedrock (the plan's choice; needs access).
 - gemini: Google AI Studio, free tier. Gemini describes the BLURRED photo as fixed fields

@@ -16,12 +16,12 @@ Parameters:
     Description: record = save what the AI answers for the replay; cache = saved answers only, no live AI call (demo)
   AiProvider:
     Type: String
-    Default: gemini
+    Default: openrouter
     AllowedValues: [gemini, openrouter, bedrock, rules]
     Description: model for text and photos; bedrock once the account has Bedrock access
   EmbedProvider:
     Type: String
-    Default: gemini
+    Default: openrouter
     AllowedValues: [gemini, openrouter, titan, none]
   GeminiKeyParam:
     Type: String

@@ -1,7 +1,7 @@
 """One entry point for "ask a model for structured JSON", whichever provider is available.
 
     AI_PROVIDER = gemini | openrouter | bedrock | rules
-                  (default: gemini, then openrouter, if its key is configured; else rules)
+                  (default: openrouter, then gemini, if its key is configured; else rules)
 
 - gemini : Google AI Studio (Gemini API, free tier) over HTTPS with a response schema.
            Key from env GEMINI_API_KEY (local) or the SSM SecureString named by
@@ -74,7 +74,7 @@ def openrouter_key() -> str | None:
 
 def keyed_provider() -> str | None:
     """The provider whose key is configured, when none was chosen."""
-    for name in ("gemini", "openrouter"):
+    for name in ("openrouter", "gemini"):
         env = f"{name.upper()}_API_KEY"
         if os.environ.get(env) or os.environ.get(f"{env}_PARAM"):
             return name

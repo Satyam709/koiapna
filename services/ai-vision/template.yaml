@@ -27,9 +27,9 @@ Parameters:
     Default: apac.amazon.nova-lite-v1:0
   AiProvider:
     Type: String
-    Default: bedrock
+    Default: openrouter
     AllowedValues: [bedrock, gemini, openrouter]
-    Description: gemini or openrouter = when Nova and Rekognition aren't available.
+    Description: openrouter is the team default. gemini is the backup; bedrock = Nova and Rekognition, once available.
   GeminiModel:
     Type: String
     Default: gemini-3.5-flash-lite
