@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
 import { api, mockMode } from '../../lib/api'
 import type { Copy } from '../../lib/i18n'
 
@@ -24,6 +25,10 @@ export function Home({ copy }: { copy: Copy }) {
     <small>{copy.tag}</small>
     <h1>{copy.title}</h1>
     <p>{copy.intro}</p>
+    <div className="home-actions">
+      <Link className="donate-link" to="/give-warmth">{copy.donation.title}</Link>
+      <Link className="donate-link" to="/street-report">{copy.report.title}</Link>
+    </div>
     <section aria-label={copy.status}>
       <span role="status" className={status}>{copy[status]}</span>
       {mockMode && <span>{copy.mock}</span>}

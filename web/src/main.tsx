@@ -1,11 +1,16 @@
+import { StreetReport } from './features/street-report/StreetReport'
 import { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Link, Route, Routes } from 'react-router'
 import { Home } from './features/home/Home'
+import { GiveWarmth } from './features/give-warmth/GiveWarmth'
+import { ItemPage } from './features/give-warmth/ItemPage'
+import type { Receipt } from './features/give-warmth/donationReducer'
 import { messages, type Language } from './lib/i18n'
 import './style.css'
 
 function App() {
+  const [receipt, setReceipt] = useState<Receipt>()
   const [language, setLanguage] = useState<Language>(() =>
     localStorage.getItem('language') === 'hi' ? 'hi' : 'en')
   const copy = messages[language]
@@ -25,6 +30,11 @@ function App() {
     </header>
     <Routes>
       <Route path="/" element={<Home copy={copy} />} />
+      <Route path="/street-report" element={<StreetReport key="form" copy={copy} language={language} />} />
+      <Route path="/street-report/:caseId/followup" element={<StreetReport key="followup" copy={copy} language={language} />} />
+      <Route path="/give-warmth" element={<GiveWarmth copy={copy} language={language} onCreated={setReceipt} />} />
+      <Route path="/give-warmth/success/:itemCode" element={<ItemPage step="code" copy={copy} language={language} receipt={receipt} />} />
+      <Route path="/track/:itemCode" element={<ItemPage step="tracking" copy={copy} language={language} />} />
       <Route path="*" element={<main><h1>{copy.missing}</h1><Link to="/">{copy.home}</Link></main>} />
     </Routes>
   </>
