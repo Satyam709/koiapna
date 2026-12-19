@@ -1,3 +1,4 @@
+import { Header } from './ui/Header'
 import { Volunteer } from './volunteer/Volunteer'
 import { Rescue } from './features/food/Rescue'
 import { StreetReport } from './features/street-report/StreetReport'
@@ -66,12 +67,7 @@ function App() {
 
   return <>
     <a href="#content" className="skip-link">{copy.skip}</a>
-    <header>
-      <Link to="/"><img src="/mark.svg" alt="" width="40" />{copy.brand}</Link>
-      <button lang={next} onClick={() => setLanguage(next)}>
-        {messages[next].language}
-      </button>
-    </header>
+    <Header copy={copy} next={next} switchLanguage={() => setLanguage(next)} />
     <div id="content" ref={content} tabIndex={-1}>
       <Routes>
         <Route path="/coordinator/:view?/:id?" element={<Suspense fallback={<main role="status">{copy.food.loading}</main>}><Dashboard copy={copy} /></Suspense>} />

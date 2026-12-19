@@ -1,18 +1,10 @@
-.home-actions { display: flex; flex-wrap: wrap; gap: .75rem; }
-.home-actions a + a { background: #96380d; }
-.street { overflow-wrap: anywhere; }
-.street :focus-visible { outline: 3px solid #96380d; outline-offset: 3px; }
-.street legend { font-size: 1.4rem; font-weight: 700; }
-.street label { font-weight: 600; }
-.coordinates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin: 1rem 0; }
-.coordinates input, .street textarea {
-  display: block; box-sizing: border-box; width: 100%; min-height: 44px;
-  font: inherit; color: inherit; padding: .5rem; border: 1px solid #55736c; border-radius: .5rem;
-}
-.street .count { text-align: right; }
-.street img { max-width: 100%; max-height: 15rem; border-radius: .75rem; }
-.street .photo-actions { margin: 1rem 0; }
-.street .photo-actions button { border: 1px solid; padding: .6rem 1rem; text-decoration: none; }
-.street .escalation { background: #fce8ce; color: #812908; padding: 1rem; border-radius: 1rem; }
-.street p { max-width: none; font-size: 1.05rem; }
-.street [aria-disabled=true] { opacity: .6; }
+.street .count { text-align: right; font-size: .85rem; color: var(--muted); }
+.street img { display: block; max-width: 100%; max-height: 18rem; border-radius: var(--control-radius); }
+.street .coordinates { margin: 18px 0; }
+.street label { margin: 10px 0 4px; }
+.street h2 { margin: 24px 0 8px; }
+.street .escalation { border-left-color: var(--error); }
+.street .escalation p { color: inherit; margin-bottom: 0; }
+.street .photo-submit { width: 100%; }
+.street .photo-actions label { margin: 0; }
+.street nav { border-top: 1px solid var(--line); margin-top: 24px; padding-top: 16px; }

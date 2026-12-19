@@ -33,7 +33,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        folder: [services/core, services/ai, sim, data]
+        folder: [services/core, services/ai, services/ai-vision, sim, data]
     steps:
       - uses: actions/checkout@v4
       - id: has
