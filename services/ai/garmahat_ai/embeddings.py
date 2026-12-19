@@ -1,0 +1,172 @@
+"""Swappable image embeddings for merging duplicate street reports (AI-3).
+
+    EMBED_PROVIDER = titan | gemini | none   (default: gemini if a key is configured, else none)
+
+- titan : Amazon Titan Multimodal Embeddings G1 on Bedrock (the plan's choice; needs access).
+- gemini: Google AI Studio, free tier. Gemini describes the BLURRED photo as fixed fields
+          (people, posture, covering, clothing colours, surroundings), then gemini-embedding-001
+          embeds that description. Vectors still live in Amazon S3 Vectors.
+- none  : no vectors; dedup uses distance and time only ("possible duplicate").
+
+Vectors from different providers are not comparable, so each provider has its own S3 Vectors
+index (`index_name`) and its own merge thresholds (calibrate on eval/golden/dedup_pairs.csv).
+"""
+
+from __future__ import annotations
+
+import base64
+import json
+import math
+import os
+from dataclasses import dataclass
+from typing import Any
+
+from .llm import HttpPost, LlmUnavailable, _urllib_post, gemini_json, gemini_key
+
+GEMINI_EMBED_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:embedContent"
+GEMINI_EMBED_MODEL = "gemini-embedding-001"
+TITAN_MODEL = "amazon.titan-embed-image-v1"
+
+# (merge at or above, possible at or above). Titan values are the plan's; gemini's are a starting
+# point until the golden-set eval sets them (precision for "merge" must reach 0.9).
+THRESHOLDS: dict[str, tuple[float, float]] = {"titan": (0.85, 0.70), "gemini": (0.92, 0.80)}
+DIMENSIONS: dict[str, int] = {"titan": 1024, "gemini": 768}
+
+SCENE_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "properties": {
+        "person_count": {"type": "integer"},
+        "posture": {"type": "string", "enum": ["lying", "sitting", "standing", "unclear"]},
+        "covering": {"type": "string", "enum": ["none", "thin", "blanket", "unclear"]},
+        "clothing": {
+            "type": "array",
+            "items": {"type": "string"},
+            "description": "colour + garment, e.g. 'red jacket', 'grey blanket'",
+        },
+        "belongings": {"type": "array", "items": {"type": "string"}},
+        "surroundings": {"type": "string", "description": "place type, e.g. 'metro steps'"},
+    },
+    "required": ["person_count", "posture", "covering", "clothing", "belongings", "surroundings"],
+}
+SCENE_SYSTEM = (
+    "Describe a street photo of a person in the cold, for matching repeat reports of the same "
+    "person. Faces are blurred; never try to identify anyone. Describe only what is visible: "
+    "number of people, posture, covering, clothing colours, belongings, kind of place."
+)
+
+
+class EmbeddingUnavailable(Exception):
+    pass
+
+
+@dataclass(frozen=True)
+class Embedding:
+    vector: list[float]
+    provider: str
+
+    @property
+    def index_name(self) -> str:
+        return f"cases-{self.provider}-{len(self.vector)}"
+
+    @property
+    def thresholds(self) -> tuple[float, float]:
+        return THRESHOLDS[self.provider]
+
+
+def embed_provider() -> str:
+    chosen = os.environ.get("EMBED_PROVIDER", "").lower()
+    if chosen in {"titan", "gemini", "none"}:
+        return chosen
+    has_key = bool(os.environ.get("GEMINI_API_KEY") or os.environ.get("GEMINI_API_KEY_PARAM"))
+    return "gemini" if has_key else "none"
+
+
+def normalise(vec: list[float]) -> list[float]:
+    norm = math.sqrt(sum(v * v for v in vec))
+    if norm == 0:
+        raise EmbeddingUnavailable("zero vector")
+    return [v / norm for v in vec]
+
+
+def cosine(a: list[float], b: list[float]) -> float:
+    return sum(x * y for x, y in zip(normalise(a), normalise(b), strict=True))
+
+
+def scene_text(scene: dict[str, Any]) -> str:
+    """A fixed-order description, so the same scene always gives the same text."""
+    clothing = ", ".join(sorted(str(c).lower() for c in scene.get("clothing") or []))
+    belongings = ", ".join(sorted(str(b).lower() for b in scene.get("belongings") or []))
+    return (
+        f"people: {scene.get('person_count', 'unclear')}; posture: {scene.get('posture')}; "
+        f"covering: {scene.get('covering')}; clothing: {clothing or 'unclear'}; "
+        f"belongings: {belongings or 'none'}; place: {str(scene.get('surroundings', '')).lower()}"
+    )
+
+
+def _gemini_embed(image: bytes, mime: str, post: HttpPost | None) -> list[float]:
+    try:
+        scene = gemini_json(
+            system=SCENE_SYSTEM,
+            user="Describe this scene.",
+            schema=SCENE_SCHEMA,
+            image=(image, mime),
+            post=post,
+        )
+        key = gemini_key()
+    except LlmUnavailable as exc:
+        raise EmbeddingUnavailable(str(exc)) from exc
+    if not key:
+        raise EmbeddingUnavailable("no Gemini API key configured")
+    body = {
+        "model": f"models/{GEMINI_EMBED_MODEL}",
+        "content": {"parts": [{"text": scene_text(scene)}]},
+        "taskType": "SEMANTIC_SIMILARITY",
+        "outputDimensionality": DIMENSIONS["gemini"],
+    }
+    status, raw = (post or _urllib_post)(
+        GEMINI_EMBED_URL.format(model=GEMINI_EMBED_MODEL),
+        {"Content-Type": "application/json", "x-goog-api-key": key},
+        json.dumps(body).encode(),
+        20,
+    )
+    if status != 200:
+        raise EmbeddingUnavailable(f"gemini embed http {status}")
+    try:
+        values = json.loads(raw)["embedding"]["values"]
+    except (ValueError, KeyError, TypeError) as exc:
+        raise EmbeddingUnavailable("gemini embed returned no vector") from exc
+    return [float(v) for v in values]
+
+
+def _titan_embed(image: bytes, client: Any) -> list[float]:
+    if client is None:
+        raise EmbeddingUnavailable("no Bedrock client")
+    try:
+        resp = client.invoke_model(
+            modelId=TITAN_MODEL,
+            body=json.dumps(
+                {
+                    "inputImage": base64.b64encode(image).decode(),
+                    "embeddingConfig": {"outputEmbeddingLength": DIMENSIONS["titan"]},
+                }
+            ),
+        )
+        return [float(v) for v in json.loads(resp["body"].read())["embedding"]]
+    except Exception as exc:
+        raise EmbeddingUnavailable(str(exc)) from exc
+
+
+def embed_image(
+    image: bytes,
+    mime: str = "image/jpeg",
+    *,
+    bedrock_client: Any = None,
+    post: HttpPost | None = None,
+) -> Embedding:
+    """Embed a BLURRED report photo with the configured provider."""
+    chosen = embed_provider()
+    if chosen == "gemini":
+        return Embedding(normalise(_gemini_embed(image, mime, post)), "gemini")
+    if chosen == "titan":
+        return Embedding(normalise(_titan_embed(image, bedrock_client)), "titan")
+    raise EmbeddingUnavailable("EMBED_PROVIDER=none")
