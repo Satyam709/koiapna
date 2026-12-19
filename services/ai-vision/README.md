@@ -98,14 +98,16 @@ image side: one oversized box (Gemini once returned a 25% "face") must not blank
 - **Keys** are the contract's `ai_cache_key(kind, request)`: `<kind>/<sha256 of the request JSON>.json` at the
   root of the cache bucket, the same keys Venkatesh's Lambdas read. Kinds: `item_check`, `triage`, `blur`.
   The full contract response is stored.
-- **record:** every complete answer is saved. Fallback answers (AI down) are never saved.
+- **record:** a saved answer is used when there is one; otherwise the AI is called and the complete answer saved.
+  Fallback answers (AI down) are never saved, so recording again only fills the gaps.
 - **cache:** answers come only from saved entries, **without reading S3 or calling the AI**: uploads expire
   from the raw bucket after a day, and a replay must not need them. A miss gets the outage fallback
   (`needs_review`; triage scored on weather and time; blur raises).
 - **Checked on the deployed stack:** recorded three answers, deleted the three photos from the raw bucket,
   replayed in cache mode: all three answers identical.
-- A replay hits only if it sends **the same requests** as the recording run (same `image_key`, and for
-  triage the same `at`, weather and position). Triage entries hold `blurred_key`s in the recording stage's
+- Item check and blur are keyed by `image_key`. **Triage saves only what the AI saw** (facts, `blurred_key`,
+  `faces_blurred`), keyed by `image_key` alone: the replay can run on another night with new times and weather,
+  and the risk score is worked out fresh for them (#13). Triage entries hold `blurred_key`s in the recording stage's
   media bucket, so record and replay must share **the same `MediaBucket`**.
 - `aws s3 sync s3://<CacheBucket> sim/ai_cache` copies the entries into git for the simulator (`AI_CACHE_DIR`).
 - Difference to agree on: Venkatesh's Lambdas fall through to the live AI on a miss; these don't (the plan's

@@ -9,7 +9,6 @@ from garmahat_contracts.ai import (
     BlurResponse,
     ItemCheckRequest,
     ItemCheckResult,
-    TriageRequest,
     TriageResponse,
     ai_cache_key,
 )
@@ -136,7 +135,7 @@ def test_corrupt_cache_entry_falls_back(monkeypatch: pytest.MonkeyPatch) -> None
     monkeypatch.setenv("AI_MODE", "cache")
     monkeypatch.setattr(common, "_s3", Forbidden("s3"))
     cache.save("item_check", REQ, {"facts": {"item_type": "sofa"}})
-    cache.save("triage", TriageRequest.model_validate(TRIAGE_EVENT), [1, 2])
+    cache.save("triage", {"image_key": TRIAGE_EVENT["image_key"]}, [1, 2])
     cache.save("blur", BlurRequest(image_key="raw/p.jpg"), {"blurred_key": None})
     item = item_handler({"image_key": "raw/i.jpg"})
     report = triage_handler(TRIAGE_EVENT)
@@ -176,3 +175,63 @@ def test_live_mode_writes_nothing(monkeypatch: pytest.MonkeyPatch, tmp_path: Pat
     with s3, bed:
         item_handler({"image_key": "raw/i.jpg"})
     assert not (tmp_path / "ai_cache").exists()
+
+
+def _record_all(monkeypatch: pytest.MonkeyPatch) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+    """One live run in record mode: item check, triage and blur each call the (stubbed) AI once."""
+    s3c, s3 = stubbed("s3")
+    bc, bed = stubbed("bedrock-runtime")
+    rc, rek = stubbed("rekognition")
+    monkeypatch.setattr(common, "_s3", s3c)
+    monkeypatch.setattr(bedrock, "_client", bc)
+    monkeypatch.setattr(blur, "_client", rc)
+    monkeypatch.setenv("AI_MODE", "record")
+    person = photo()
+    s3.add_response("get_object", get_object_response(photo()))
+    bed.add_response("converse", converse_response(ITEM_GOOD))
+    s3.add_response("get_object", get_object_response(person))
+    rek.add_response("detect_faces", {"FaceDetails": []})
+    s3.add_response("put_object", {})
+    bed.add_response("converse", converse_response(PERSON_AT_RISK))
+    s3.add_response("get_object", get_object_response(person))
+    rek.add_response("detect_faces", {"FaceDetails": []})
+    s3.add_response("put_object", {})
+    with s3, bed, rek:
+        item = item_handler({"image_key": "raw/i.jpg"})
+        return item, triage_handler(TRIAGE_EVENT), blur_handler({"image_key": "raw/p.jpg"})
+
+
+def _forbid_everything(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(bedrock, "_client", Forbidden("bedrock"))
+    monkeypatch.setattr(blur, "_client", Forbidden("rekognition"))
+    monkeypatch.setattr(common, "_s3", Forbidden("s3"))
+
+
+def test_replay_on_another_night_reuses_what_the_ai_saw_and_rescores(monkeypatch: pytest.MonkeyPatch) -> None:
+    """#13: the replay runs days later, with core's new time and weather. The photo facts and blurred photo
+    come from the cache; the risk score is worked out for the new hour and weather."""
+    _, recorded, _ = _record_all(monkeypatch)
+    monkeypatch.setenv("AI_MODE", "cache")
+    _forbid_everything(monkeypatch)
+    later = {**TRIAGE_EVENT, "at": "2026-12-23T10:30:00Z", "temp_c": 15, "wind_kmh": 20, "lat": 28.7}  # 16:00 IST
+    replay = TriageResponse.model_validate(triage_handler(later))
+    first = TriageResponse.model_validate(recorded)
+    assert replay.blurred_key == first.blurred_key
+    assert replay.faces_blurred == first.faces_blurred
+    assert replay.triage.facts == first.triage.facts
+    assert replay.triage.score != first.triage.score  # fresh: another hour and warmer, windier weather
+
+
+def test_record_mode_uses_a_saved_answer_without_calling_the_ai(monkeypatch: pytest.MonkeyPatch) -> None:
+    """#13: record again after a partial run: photos already saved are not sent to the AI a second time."""
+    item, report, proof = _record_all(monkeypatch)
+    _forbid_everything(monkeypatch)  # still AI_MODE=record
+    assert item_handler({"image_key": "raw/i.jpg"}) == item
+    assert triage_handler({**TRIAGE_EVENT, "at": "2026-12-20T02:00:00Z"})["blurred_key"] == report["blurred_key"]
+    assert blur_handler({"image_key": "raw/p.jpg"}) == proof
+
+
+def test_only_what_the_ai_saw_is_saved_for_triage(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    _record_all(monkeypatch)
+    saved = cache.load("triage", {"image_key": TRIAGE_EVENT["image_key"]})
+    assert set(saved) == {"blurred_key", "faces_blurred", "facts"}  # no score, reasons, time or weather
