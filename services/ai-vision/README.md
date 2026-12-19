@@ -14,10 +14,11 @@ by calling each function exactly as core's `LambdaAiClient._call` does: every an
 
 The AI returns **facts only**. `item_rules.py` and `risk_rules.py` make every decision and give the reasons.
 
-## AI provider: Nova + Rekognition, or Gemini (`AI_PROVIDER`)
+## AI provider: OpenRouter, Gemini, or Nova + Rekognition (`AI_PROVIDER`)
 
 On the team account Bedrock answers "Operation not allowed" (both regions) and us-east-1 is blocked by an
-org policy, so the dev stack runs with `AI_PROVIDER=gemini` in **ap-southeast-2** (`garmahat_vision/gemini.py`, plain REST):
+org policy, so the stacks run with `AI_PROVIDER=openrouter` in **ap-southeast-2**.
+Gemini is the backup (`AI_PROVIDER=gemini`, `garmahat_vision/gemini.py`, plain REST). How it works, and how OpenRouter differs:
 
 - **Photo facts** (AI-1 items, AI-2 people): same prompts, same contract models, sent as Gemini's JSON schema.
 - **Face boxes** for the blur: Gemini's `box_2d` answers go through `FaceDetector`, which hands them to
@@ -35,7 +36,7 @@ org policy, so the dev stack runs with `AI_PROVIDER=gemini` in **ap-southeast-2*
   photos were not stored, and all of them succeeded when retried a few seconds apart.
 - **Privacy:** on Google's free tier, Google may use what you send to improve its products. Check the key's
   project has billing before sending any real street photo.
-- **OpenRouter instead** (`AI_PROVIDER=openrouter`, `garmahat_vision/openrouter.py`): any model, on its own key
+- **OpenRouter, the default** (`AI_PROVIDER=openrouter`, `garmahat_vision/openrouter.py`): any model, on its own key
   (`/garmahat/openrouter_api_key`), only on hosts that don't keep our data.
   - `OPENROUTER_MODELS`: photo facts, tried in order. Swap in cheaper ones, then run `make eval-items eval-triage`.
   - `OPENROUTER_FACE_MODELS`: face boxes. Separate because a model that orders its box corners differently
