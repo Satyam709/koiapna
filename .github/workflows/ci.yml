@@ -24,7 +24,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install cfn-lint
-      - run: cfn-lint --ignore-checks W3002 -- infra/shared.yaml
+      - run: cfn-lint --ignore-checks W3002 -- infra/shared.yaml services/core/template.yaml
 
   # Each owner's folder runs `make test` once it has a Makefile. Python folders get the
   # contracts installed; web gets Node. A folder without a Makefile is skipped.

@@ -46,4 +46,4 @@ follow_untyped_imports = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = [".", "tests"]
+pythonpath = [".", "tests", "scripts"]

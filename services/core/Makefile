@@ -4,13 +4,22 @@ SAM ?= sam
 STAGE ?= dev
 REGION := us-east-1
 
-.PHONY: install test lint routes bundle build deploy
+.PHONY: install test lint cov scenario local routes bundle build deploy
 
 install:            ## contracts + core + dev tools into the current Python
 	$(PY) -m pip install -q -e '../../contracts[dev]' -e '.[dev]'
 
 test: install lint  ## what CI runs
 	$(PY) -m pytest -q
+
+cov:                ## engine modules must stay at 85% or more
+	$(PY) -m pytest -q --cov=garmahat_core --cov-report=term-missing
+
+scenario:           ## a mini night in memory; prints the invariants
+	$(PY) scripts/scenario.py
+
+local:              ## the real API on http://localhost:8787, in memory, fixture data
+	$(PY) scripts/local_api.py
 
 lint:
 	$(PY) -m ruff check .

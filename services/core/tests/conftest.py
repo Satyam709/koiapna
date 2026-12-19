@@ -4,94 +4,38 @@ from __future__ import annotations
 
 import base64
 import json
-import threading
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from pathlib import Path
 from types import SimpleNamespace
 from typing import Any
 
-import boto3
 import pytest
-import yaml
 from botocore.client import BaseClient
 from garmahat_contracts import fixtures
+from garmahat_contracts.enums import ItemType, NeedType, Size
 from garmahat_contracts.events import Event, EventType
-from garmahat_contracts.models import Org, Site, StockLine, Volunteer
-from moto import mock_aws
+from garmahat_contracts.models import Need, NeedLine, Site
+from local_aws import ROOT, atomic_call, environment, fake_aws, seed
+from local_workflow import LocalWorkflow
 
-from garmahat_core import clock, config, deps, notify
+from garmahat_core import clock, deps
 from garmahat_core.ai_client import FakeAiClient
 from garmahat_core.api.app import handler
 from garmahat_core.db import Repo
 
-ROOT = Path(__file__).resolve().parents[3]
 START = datetime.fromisoformat("2026-12-17T17:30:00+00:00")  # 23:00 IST
-BUCKETS = {"RAW_BUCKET": "t-raw", "MEDIA_BUCKET": "t-media", "CACHE_BUCKET": "t-cache"}
-
-# moto isn't atomic across threads; DynamoDB is, per request. One lock per API call restores that
-# while still letting threads interleave between calls, which is where real races live.
-_api_lock = threading.RLock()
-_real_call = BaseClient._make_api_call
-
-
-def _atomic_call(self: Any, *args: Any, **kwargs: Any) -> Any:
-    with _api_lock:
-        return _real_call(self, *args, **kwargs)
-
-
-class _Cfn(yaml.SafeLoader):
-    pass
-
-
-_Cfn.add_multi_constructor("!", lambda loader, suffix, node: getattr(node, "value", None))
-
-
-def shared_tables() -> dict[str, dict[str, Any]]:
-    resources = yaml.load((ROOT / "infra/shared.yaml").read_text(), Loader=_Cfn)["Resources"]
-    out = {}
-    for res in resources.values():
-        if res["Type"] == "AWS::DynamoDB::Table":
-            props = res["Properties"]
-            name = props["TableName"].removeprefix("garmahat-${Stage}-")
-            out[name] = {
-                k: props[k]
-                for k in ("AttributeDefinitions", "KeySchema", "GlobalSecondaryIndexes", "BillingMode")
-                if k in props
-            }
-    return out
-
-
-TABLES = shared_tables()
 
 
 @pytest.fixture(autouse=True)
 def aws(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
-    for key in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_SESSION_TOKEN"):
-        monkeypatch.setenv(key, "testing")
     monkeypatch.delenv("AWS_PROFILE", raising=False)
-    monkeypatch.setenv("AWS_DEFAULT_REGION", "us-east-1")
-    monkeypatch.setenv("AWS_REGION", "us-east-1")
-    monkeypatch.setenv("STAGE", "test")
-    monkeypatch.setenv("AI_MODE", "fake")
-    for name in TABLES:
-        monkeypatch.setenv(f"TABLE_{name.upper().replace('-', '_')}", f"t-{name}")
-    for env, bucket in BUCKETS.items():
-        monkeypatch.setenv(env, bucket)
-    monkeypatch.setattr(BaseClient, "_make_api_call", _atomic_call)
-    with mock_aws():
-        config.reset_clients()
-        notify.reset_allow_list()
-        ddb = boto3.client("dynamodb", region_name="us-east-1")
-        for name, props in TABLES.items():
-            ddb.create_table(TableName=f"t-{name}", **props)
-        s3 = boto3.client("s3", region_name="us-east-1")
-        for bucket in BUCKETS.values():
-            s3.create_bucket(Bucket=bucket)
+    for key, value in environment().items():
+        monkeypatch.setenv(key, value)
+    monkeypatch.setattr(BaseClient, "_make_api_call", atomic_call)
+    with fake_aws():
         yield
         deps.override(None)
-        config.reset_clients()
 
 
 @dataclass
@@ -125,12 +69,6 @@ def repo(published: list[Event]) -> Repo:
 @pytest.fixture
 def ai() -> FakeAiClient:
     return FakeAiClient()
-
-
-def seed(repo: Repo, *, stock: bool = True) -> None:
-    for name in ("orgs.json", "sites.json", "volunteers.json", *(["stock.json"] if stock else [])):
-        for record in fixtures.validate(name):
-            repo.put(record)
 
 
 @pytest.fixture
@@ -178,8 +116,10 @@ class Api:
         key: str | None = None,
         files: dict[str, tuple[bytes, str]] | None = None,
         boundary: str = "xxBOUNDARYxx",
+        params: dict[str, Any] | None = None,
         **query: Any,
     ) -> Reply:
+        query = {**query, **(params or {})}
         headers = {"Content-Type": "application/json"}
         raw = json.dumps(body).encode() if body is not None else b""
         if files is not None:
@@ -219,6 +159,38 @@ def api(repo: Repo, ai: FakeAiClient) -> Api:
     return Api()
 
 
+@pytest.fixture
+def flow(seeded: Repo, now: Clock, ai: FakeAiClient, monkeypatch: pytest.MonkeyPatch) -> LocalWorkflow:
+    """Seeded tables plus the real state machine definition, driven by the fake clock."""
+    deps.override(deps.Deps(repo=seeded, ai=ai))
+    return LocalWorkflow(seeded).install(monkeypatch.setattr)
+
+
+def need_items(repo: Repo, qty: int = 30, need_id: str = "ned_0a", site: str = "sit_shelter_01", **over: Any) -> Need:
+    """An open items need at a fixture site."""
+    place = repo.get(Site, site)
+    need = fixtures.load("need_items.json", Need).model_copy(
+        update={
+            "need_id": need_id,
+            "site_id": site,
+            "lat": place.lat,
+            "lng": place.lng,
+            "items": [NeedLine(item_type=ItemType.blanket, size=Size.adult, qty=qty)],
+            "deadline": START + timedelta(hours=3),
+            "updated_at": START - timedelta(minutes=20),
+            **over,
+        }
+    )
+    repo.put(need)
+    return need
+
+
+def need_meals(repo: Repo, meals: int = 60, need_id: str = "ned_0m", site: str = "sit_shelter_02", **over: Any) -> Need:
+    return need_items(
+        repo, need_id=need_id, site=site, **{"type": NeedType.meals, "items": None, "meals": meals, **over}
+    )
+
+
 def events(repo: Repo, entity_id: str) -> list[EventType]:
     return [e.type for e in repo.query(Event, eq=("entity_id", entity_id))]
 
@@ -227,4 +199,4 @@ def media(name: str) -> bytes:
     return (fixtures.FIXTURES_DIR / "media" / name).read_bytes()
 
 
-__all__ = ["Org", "Site", "StockLine", "Volunteer"]
+__all__ = ["ROOT", "seed"]
