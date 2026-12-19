@@ -1,3 +1,4 @@
+import { Badge, StepMeter } from '../../ui/Kit'
 import { useCallback } from 'react'
 import { Link, useParams } from 'react-router'
 import type { components } from '../../../../contracts/ts/api'
@@ -73,9 +74,10 @@ export function ItemPage(props: Props) {
   const { itemCode = '' } = useParams()
   const confirmed = step === 'code' && receipt?.item.item_code === itemCode
   return <main className="donation item-page">
-    <small>{mockMode && copy.journey.demo + ' · '}{copy.donation.step} {step === 'code' ? 5 : 6} / 6</small>
+    {mockMode && <Badge>{copy.journey.demo}</Badge>}
     <h1>{confirmed ? copy.journey.created : copy.donation[step].title}</h1>
     <div className="donation-card" aria-live="polite">
+      <StepMeter label={copy.donation.step} current={step === 'code' ? 5 : 6} total={6} />
       {confirmed ? <>
         <ItemDetails copy={copy} {...receipt} />
         <Link className="donate-link" to={'/track/' + itemCode}>{copy.donation.tracking.title}</Link>

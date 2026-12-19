@@ -1,3 +1,5 @@
+import { RecordTable } from '../ui/RecordTable'
+import { Panel, Notice } from '../ui/Kit'
 import { useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { TASK_ACTIONS } from '../../../contracts/ts/constants'
@@ -8,9 +10,9 @@ import type { Copy } from '../lib/i18n'
 import type { Client, Snapshot, Task, Incident } from './api'
 import { validLocation } from './locations'
 
-type Notice = 'saved' | 'verify' | 'conflict'
+type ChangeNotice = 'saved' | 'verify' | 'conflict'
 type Props = { copy: Copy; state: Snapshot; client: Client; id?: string; refresh: () => void }
-type ActionProps = Props & { finish: (n: Notice) => void }
+type ActionProps = Props & { finish: (n: ChangeNotice) => void }
 
 function Picker({ title, options, all, change, value }: {
   title: string; options: Record<string,string>; all: string; change: (v:string) => void; value: string
@@ -100,7 +102,7 @@ export function Queues(props: Props & { cases: boolean }) {
   const [site, locate] = useState('')
   const [urgency, prioritize] = useState('')
   const [sort, order] = useState('deadline')
-  const [notice, setNotice] = useState<{ id: string; value: Notice }>()
+  const [notice, setNotice] = useState<{ id: string; value: ChangeNotice }>()
   const path = cases ? '/coordinator/cases' : '/coordinator/tasks'
   const task = state.tasks.find(row => row.task_id === id)
   const incident = state.cases.find(row => row.case_id === id)
@@ -112,8 +114,8 @@ export function Queues(props: Props & { cases: boolean }) {
     .sort((a,b) => (sort === 'urgency' ? (priority(b) ?? 0) - (priority(a) ?? 0) : 0) ||
       Date.parse(a.deadline) - Date.parse(b.deadline))
   const reports = state.cases.filter(c => (!status || status === c.status) && (!category || c.triage.risk === category))
-  const finish = (value: Notice) => { if (id) setNotice({ id, value }); refresh() }
-  return <article className="panel">
+  const finish = (value: ChangeNotice) => { if (id) setNotice({ id, value }); refresh() }
+  return <Panel className="queue">
     <h2>{cases ? t.tabs.cases : t.tabs.tasks}</h2>
     {id && <div className="selection">
       <Link to={path}>{copy.food.cancel}</Link>
@@ -161,14 +163,15 @@ export function Queues(props: Props & { cases: boolean }) {
         </select></label>
       </>}
     </div>
-    {!(cases ? reports : tasks).length && <p role="status">{copy.food.empty}</p>}
-    <div className="records">
-      {cases ? reports.map(c => <Link to={path + '/' + c.case_id} key={c.case_id}>
-        <strong>{c.case_id}</strong><span>{r.states[c.status]}</span><span>{r.risks[c.triage.risk]} {c.triage.escalate_child && r.child}</span>
-        <span>{displayTime(c.reported_at)}</span>
-      </Link>) : tasks.map(x => <Link to={path + '/' + x.task_id} key={x.task_id}>
-        <strong>{x.task_id}</strong><span>{v.kinds[x.kind]} × {x.qty}</span><span>{v.states[x.status]}</span><span>{displayTime(x.deadline)}</span>
-      </Link>)}
-    </div>
-  </article>
+    {!(cases ? reports : tasks).length ? <Notice>{copy.food.empty}</Notice> :
+      <RecordTable path={path} title={cases ? t.tabs.cases : t.tabs.tasks}
+        columns={[copy.ui.record, cases ? copy.food.state : v.kind, cases ? r.risk : copy.food.state,
+          cases ? t.reported : copy.food.deadline]}
+        rows={cases ? reports.map(c => ({
+          id: c.case_id, cells: [r.states[c.status],
+            r.risks[c.triage.risk] + (c.triage.escalate_child ? ' · ' + r.child : ''), displayTime(c.reported_at)],
+        })) : tasks.map(x => ({
+          id: x.task_id, cells: [v.kinds[x.kind] + ' × ' + x.qty, v.states[x.status], displayTime(x.deadline)],
+        }))} />}
+  </Panel>
 }

@@ -1,3 +1,4 @@
+import { Icon } from '../../ui/Kit'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Copy } from '../../lib/i18n'
 import { donationApi } from './donationApi'
@@ -28,6 +29,7 @@ export function LocateButton({ copy, pickup, onPosition }: {
 
   return <>
     <button type="button" aria-live="polite" disabled={status === 'locating'} onClick={locate}>
+      <Icon name="pin" size={18} />
       {status === 'locating' ? labels.locating : pickup ? labels.useLocation : labels.nearby}
     </button>
     {status === 'error' && <p role="alert">{labels.noLocation} {pickup && labels.manual}</p>}

@@ -1,3 +1,4 @@
+import { Badge, Button, Dialog, Notice, Toast } from '../ui/Kit'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { mockMode } from '../lib/api'
@@ -19,7 +20,7 @@ function QueuePanel({ queue, copy }: { queue: Queue; copy: Copy }) {
   return <aside ref={panel} tabIndex={-1} aria-label={t.queued} aria-live="polite">
     {!queue.online && <p>{t.offline}</p>}
     {queue.busy && <p role="status">{t.syncing}</p>}
-    {queue.notice && <p role="status">{t[queue.notice]} {queue.id}</p>}
+    {queue.notice && <Toast>{t[queue.notice]} {queue.id}</Toast>}
     {queue.failure && <p role="alert">{t.failed} · {queue.id} {t[queue.failure]}</p>}
     {head && <>
       <strong>{t.queued}</strong>
@@ -30,7 +31,7 @@ function QueuePanel({ queue, copy }: { queue: Queue; copy: Copy }) {
     {(head || queue.failure === 'storage') && <button disabled={queue.busy || !queue.online} onClick={queue.sync}>{t.sync}</button>}
     {head && queue.failure && <div key={head.key}>
       <button disabled={queue.busy} onClick={() => dialog.current?.showModal()}>{t.discard} · {head.task}</button>
-      <dialog ref={dialog} aria-labelledby="discard-title">
+      <Dialog dialogRef={dialog} title={t.discard + ' · ' + head.task + '?'}>
         <h2 id="discard-title">{t.discard} · {head.task}?</h2>
         <button onClick={() => dialog.current?.close()}>{copy.cancel}</button>
         <button disabled={queue.busy} onClick={() => {
@@ -38,7 +39,7 @@ function QueuePanel({ queue, copy }: { queue: Queue; copy: Copy }) {
           panel.current?.focus()
           void queue.discard(head.key)
         }}>{t.discard}</button>
-      </dialog>
+      </Dialog>
     </div>}
   </aside>
 }
@@ -153,27 +154,31 @@ function Board({ copy, client, owner }: { copy: Copy; client: Client; owner: str
     Date.parse(b.updated_at) - Date.parse(a.updated_at))
   return <>
     <QueuePanel copy={copy} queue={queue} />
-    {taskId && <Link to="/volunteer">{t.list}</Link>}
-    <button disabled={loading || queue.busy || !queue.online} onClick={() => reload(n => n + 1)}>
-      {error !== undefined ? copy.retry : t.refresh}
-    </button>
+    <div className="toolbar">
+      {taskId && <Link to="/volunteer">{t.list}</Link>}
+      <Button icon="refresh" disabled={loading || queue.busy || !queue.online} onClick={() => reload(n => n + 1)}>
+        {error !== undefined ? copy.retry : t.refresh}
+      </Button>
+    </div>
     {notice && <p role={notice === 'released' || notice === 'declined' ? 'status' : 'alert'}>{t[notice]}</p>}
     {loading ? <p role="status">{copy.food.loading}</p> : error !== undefined ?
       <p role="alert">{t[problem(error)]}</p> : taskId ? current ?
         <Card key={current.task_id} task={current} copy={copy} detail={{ task: current, copy, owner, client, queue, message, update }} />
         : <p role="alert">{t.missing}</p> : <>
-      <label>{copy.food.state}<select value={filter} onChange={e => filterBy(e.target.value)}>
-        <option value="">{t.list}</option><option value="available">{t.available}</option><option value="mine">{t.mine}</option>
-      </select></label>
-      <label>{t.kind}<select value={kind} onChange={e => category(e.target.value)}>
-        <option value="">{copy.food.all}</option>
-        {Object.entries(t.kinds).map(([k,v]) => <option key={k} value={k}>{v}</option>)}
-      </select></label>
-      <label>{t.sort}<select value={sort} onChange={e => sortBy(e.target.value)}>
-        <option value="deadline">{t.deadline}</option><option value="recent">{t.recent}</option>
-      </select></label>
-      {!visible.length && <p role="status">{copy.food.empty}</p>}
-      {visible.map(task => <Card task={task} key={task.task_id} copy={copy} />)}
+      <div className="filter-bar">
+        <label>{copy.food.state}<select value={filter} onChange={e => filterBy(e.target.value)}>
+          <option value="">{t.list}</option><option value="available">{t.available}</option><option value="mine">{t.mine}</option>
+        </select></label>
+        <label>{t.kind}<select value={kind} onChange={e => category(e.target.value)}>
+          <option value="">{copy.food.all}</option>
+          {Object.entries(t.kinds).map(([k,v]) => <option key={k} value={k}>{v}</option>)}
+        </select></label>
+        <label>{t.sort}<select value={sort} onChange={e => sortBy(e.target.value)}>
+          <option value="deadline">{t.deadline}</option><option value="recent">{t.recent}</option>
+        </select></label>
+      </div>
+      {!visible.length && <Notice>{copy.food.empty}</Notice>}
+      <div className="task-grid">{visible.map(task => <Card task={task} key={task.task_id} copy={copy} />)}</div>
     </>}
   </>
 }
@@ -198,8 +203,8 @@ function Identity({ token, copy }: { token: string; copy: Copy }) {
 export function Volunteer({ copy }: { copy: Copy }) {
   return <main className="donation rescue volunteer">
     <Link to="/">{copy.home}</Link>
-    <h1>{copy.volunteer.title}</h1>
-    {mockMode && <small>{copy.mock}</small>}
+    <div className="toolbar"><h1>{copy.volunteer.title}</h1>
+      {mockMode && <Badge>{copy.mock}</Badge>}</div>
     <StaffAccess copy={copy}>{token => <Identity token={token} copy={copy} />}</StaffAccess>
   </main>
 }

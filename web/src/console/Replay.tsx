@@ -1,3 +1,4 @@
+import { Badge, Field } from '../ui/Kit'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { REPLAY_SPEED } from '../../../contracts/ts/constants'
@@ -52,10 +53,10 @@ export default function Replay({ copy }: { copy: Copy }) {
   const t = copy.desk
   const [existing, setExisting] = useState('')
   const request = useSubmission<S['ReplayStarted']>(result => navigate('/replay/' + result.replay_id))
-  return <main className="desk">
+  return <main className="desk replay">
     <Link to="/">{copy.home}</Link>
     <h1>{t.replay}</h1>
-    {mockMode && <small>{copy.mock}</small>}
+    {mockMode && <Badge>{copy.mock}</Badge>}
     <p>{t.warning}</p>
     {replayId ? <Progress key={replayId} id={replayId} copy={copy} /> :
       <form className="panel" onChange={() => { request.reset(); setExisting('') }} onSubmit={e => {
@@ -74,11 +75,11 @@ export default function Replay({ copy }: { copy: Copy }) {
       }}>
         <fieldset disabled={request.busy}>
           <div className="row">
-            <label>{t.speed}<input name="speed" type="number" min="1" max="60" defaultValue={REPLAY_SPEED} required /></label>
-            <label>{t.seed}<input name="seed" type="number" required defaultValue={42} /></label>
+            <Field label={t.speed} name="speed" type="number" min="1" max="60" defaultValue={REPLAY_SPEED} required />
+            <Field label={t.seed} name="seed" type="number" required defaultValue={42} />
           </div>
           <label className="consent"><input type="checkbox" required /> {t.confirm}</label>
-          <button aria-live="polite">{request.busy ? copy.food.sending : t.start}</button>
+          <button className="primary" aria-live="polite">{request.busy ? copy.food.sending : t.start}</button>
         </fieldset>
         {request.error !== undefined && <p role="alert">{request.error === 403 ? t.demoOnly : request.error === 409 ? t.running : copy.food.failed}</p>}
         {existing && <Link to={'/replay/' + existing}>{t.progress}</Link>}

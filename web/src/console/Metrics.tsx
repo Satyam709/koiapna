@@ -1,3 +1,4 @@
+import { Panel } from '../ui/Kit'
 import { useEffect, useState } from 'react'
 import type { Copy } from '../lib/i18n'
 import { publicClient, type S } from './api'
@@ -33,15 +34,16 @@ export function Metrics({ copy, revision }: { copy: Copy; revision: number }) {
     const timer = window.setInterval(load, 20000)
     return () => { clearInterval(timer); controller.abort() }
   }, [night, attempt, revision])
-  return <article className="panel">
+  return <Panel className="metrics">
     <div className="row"><h2>{copy.desk.metrics}</h2>
+      {data && <small>{data.night_of} · {copy.zone}</small>}
       <label>{copy.desk.night}<input type="date" value={night} onChange={e => {
         setData(undefined)
         setNight(e.target.value)
       }} /></label>
     </div>
     {failed && <p role="alert">{copy.food.failed} <button onClick={() => retry(n => n + 1)}>{copy.retry}</button></p>}
-    {data ? <><small>{data.night_of} · {copy.zone}</small><Measures data={data} copy={copy} /></> :
+    {data ? <Measures data={data} copy={copy} /> :
       !failed && <p role="status">{copy.food.loading}</p>}
-  </article>
+  </Panel>
 }

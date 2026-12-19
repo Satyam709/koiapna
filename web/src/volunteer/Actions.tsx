@@ -1,3 +1,4 @@
+import { Icon } from '../ui/Kit'
 import { useEffect, useRef, useState } from 'react'
 import { IMAGE_CONTENT_TYPES } from '../../../contracts/ts/constants'
 import { compressPhoto, PhotoError } from '../lib/imageCompression'
@@ -122,7 +123,7 @@ function DeliveryForm({ copy, client, task, queue }: Context) {
       <p>{t.hint}</p>
       <div className="photo-actions">
         {[true, false].map(camera => <label key={String(camera)}>
-          {camera ? photo.camera : photo.gallery}
+          <Icon name={camera ? 'camera' : 'photo'} />{camera ? photo.camera : photo.gallery}
           <input type="file" disabled={!queue.online} accept={IMAGE_CONTENT_TYPES.join(',')}
             capture={camera ? 'environment' : undefined} onChange={e => {
               const image = e.target.files?.[0]
