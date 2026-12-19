@@ -1,0 +1,13 @@
+import { http, HttpResponse } from 'msw'
+import health from '../../../contracts/fixtures/health.json'
+import failure from '../../../contracts/fixtures/error_internal.json'
+import type { components } from '../../../contracts/ts/api'
+
+export const handlers = [
+  http.get('/health', () => {
+    if (localStorage.getItem('mock:health') === 'error') {
+      return HttpResponse.json(failure, { status: 500 })
+    }
+    return HttpResponse.json(health as components['schemas']['Health'])
+  }),
+]

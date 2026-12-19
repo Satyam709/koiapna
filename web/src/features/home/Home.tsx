@@ -1,0 +1,36 @@
+import { useEffect, useState } from 'react'
+import { api, mockMode } from '../../lib/api'
+import type { Copy } from '../../lib/i18n'
+
+async function checkHealth(signal: AbortSignal) {
+  const result = await api.get('/health', { signal })
+  return result.data?.status === 'ok'
+}
+
+export function Home({ copy }: { copy: Copy }) {
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10000)])
+    checkHealth(signal).catch(() => false).then(ok => {
+      if (!controller.signal.aborted) setStatus(ok ? 'ready' : 'error')
+    })
+    return () => controller.abort()
+  }, [attempt])
+
+  return <main>
+    <small>{copy.tag}</small>
+    <h1>{copy.title}</h1>
+    <p>{copy.intro}</p>
+    <section aria-label={copy.status}>
+      <span role="status" className={status}>{copy[status]}</span>
+      {mockMode && <span>{copy.mock}</span>}
+      {status === 'error' && <button onClick={() => {
+        setStatus('loading')
+        setAttempt(n => n + 1)
+      }}>{copy.retry}</button>}
+    </section>
+  </main>
+}
