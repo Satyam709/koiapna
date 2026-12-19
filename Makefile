@@ -1,7 +1,8 @@
 # Garmahat root Makefile. Each folder owns its own Makefile with at least `test`.
 FOLDERS := contracts services/core services/ai web sim data
 STAGE ?= dev
-REGION := us-east-1
+REGION ?= ap-southeast-2
+SAM ?= sam
 
 .PHONY: venv test lint gen mock deploy-shared lint-infra
 
@@ -27,7 +28,7 @@ lint-infra:
 	.venv/bin/cfn-lint --ignore-checks W3002 -- infra/shared.yaml services/core/template.yaml
 
 deploy-shared:              ## deploy garmahat-shared-$(STAGE) (needs AWS credentials)
-	sam deploy --template-file infra/shared.yaml --stack-name garmahat-shared-$(STAGE) \
+	$(SAM) deploy --template-file infra/shared.yaml --stack-name garmahat-shared-$(STAGE) \
 	  --region $(REGION) --resolve-s3 --no-fail-on-empty-changeset \
 	  --parameter-overrides Stage=$(STAGE) $(PARAMS)
 	aws cloudformation describe-stacks --stack-name garmahat-shared-$(STAGE) --region $(REGION) \

@@ -8,7 +8,7 @@ from typing import Any
 import boto3
 from botocore.config import Config
 
-REGION = "us-east-1"
+REGION = "ap-southeast-2"
 
 
 def env(name: str, default: str = "") -> str:

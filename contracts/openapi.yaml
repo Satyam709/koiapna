@@ -19,7 +19,7 @@ info:
     - Mocks: `npx @stoplight/prism-cli mock contracts/openapi.yaml` serves the fixture examples
       (pick one with `Prefer: example=<name>`).
 servers:
-- url: https://{api_id}.execute-api.us-east-1.amazonaws.com/{stage}
+- url: https://{api_id}.execute-api.ap-southeast-2.amazonaws.com/{stage}
   variables:
     api_id:
       default: replace-me
