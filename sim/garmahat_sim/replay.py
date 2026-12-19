@@ -4,7 +4,9 @@ Each scenario minute: due donations (check, create, later scan-in), needs, food 
 reports go in; every van's bot looks at the tasks offered to it and accepts, declines or ignores
 them on seeded odds, then picks up and delivers; the coordinator assigns escalated tasks. Two hard
 parts are scripted: two vans claiming the same task at once (exactly one wins) and a shelter cutting
-its need while the van is on the road. Same seed, same choices.
+its need while the van is on the road. Same seed, same choices: core's ids are random, so every
+choice rolls on the scenario's own names (``need_04``, ``food_02``...) and tasks are handled in
+the order of those names, never by task id.
 
 The clock is pluggable: tests and local runs use core's LocalWorkflow and a virtual clock; the demo
 stage uses real time compressed by TIME_SCALE.
@@ -60,6 +62,7 @@ class ReplayResult:
     errors: list[str] = field(default_factory=list)
     calls: int = 0
     minutes: int = 0
+    choices: list[tuple[int, str, str, str]] = field(default_factory=list)  # (t, task, van, choice)
 
     @property
     def passed(self) -> bool:
@@ -94,6 +97,8 @@ class Replay:
         self.scans: dict[int, list[tuple[str, str]]] = {}
         self.next_step: dict[str, int] = {}
         self.decided: set[tuple[str, str, int]] = set()
+        self.names: dict[str, str] = {}  # core id (need, food lot, case, item code) -> scenario key
+        self.task_names: dict[str, str] = {}
         self.result = ReplayResult(invariants=Invariants(double_claims=0, expired_food_delivered=0,
                                                          ledger_balanced=True, unresolved=0))  # fmt: skip
 
@@ -112,9 +117,39 @@ class Replay:
     def key(self, *parts: object) -> str:
         return hashlib.sha256(":".join(map(str, (self.seed, *parts))).encode()).hexdigest()[:32]
 
+    def remember(self, core_id: Any, scenario_key: str) -> None:
+        if isinstance(core_id, str):
+            self.names[core_id] = scenario_key
+
+    def _base_name(self, task: dict[str, Any]) -> str:
+        source = {"meals": task.get("offer_id"), "outreach": task.get("case_id")}.get(task["kind"]) or task["need_id"]
+        items = "+".join(sorted(self.names.get(c, "?") for c in task.get("item_codes") or []))
+        return f"{task['kind']}:{self.names.get(source, '?')}:{self.names.get(task['need_id'], '-')}:{items}"
+
+    def _tie_break(self, task: dict[str, Any]) -> tuple[str, ...]:
+        stops = [str((task.get(s) or {}).get("site_id")) for s in ("pickup", "drop")]
+        return (self._base_name(task), str(task.get("item_type")), str(task.get("size")), str(task.get("qty")), *stops)
+
+    def name(self, task: dict[str, Any]) -> str:
+        """A stable name for a task, from the scenario inputs it serves (its id is random)."""
+        tid = task["task_id"]
+        if tid not in self.task_names:
+            base, taken = self._base_name(task), set(self.task_names.values())
+            name, n = base, 1
+            while name in taken:
+                n += 1
+                name = f"{base}#{n}"
+            self.task_names[tid] = name
+        return self.task_names[tid]
+
+    def in_order(self, tasks: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        for task in sorted((t for t in tasks if t["task_id"] not in self.task_names), key=self._tie_break):
+            self.name(task)  # name new tasks in a stable order, so "#2" never depends on the API's order
+        return sorted(tasks, key=self.name)
+
     def live_tasks(self) -> list[dict[str, Any]]:
         reply = self.call("GET", "/map/state", who=DESK)
-        return list(reply.data.get("tasks", [])) if reply.ok else []
+        return self.in_order(list(reply.data.get("tasks", []))) if reply.ok else []
 
     # ------------------------------------------------------------------ scenario inputs
     def due_inputs(self) -> None:
@@ -126,6 +161,7 @@ class Replay:
                          "quantity": d.quantity, "handoff": "drop_off", "drop_site_id": d.drop_site_id}  # fmt: skip
             item = self.call("POST", "/items", item_body, key=self.key(d.key, "create"))
             if item.ok:
+                self.remember(item.data.get("item_code"), d.key)
                 self.scans.setdefault(self.t + d.scan_after, []).append((item.data["item_code"], d.drop_site_id))
         for code, site in self.scans.pop(self.t, []):
             self.call("POST", f"/items/{code}/scan", {"event": "received", "site_id": site}, COLLECTION)
@@ -134,11 +170,15 @@ class Replay:
                                     "urgency": n.urgency}  # fmt: skip
             body |= {"items": n.items} if n.type == "items" else {"meals": n.meals}
             who = SHELTER if n.site_id.startswith("sit_shelter") else DESK
-            self.call("POST", "/needs", body, who, key=self.key(n.key))
+            need = self.call("POST", "/needs", body, who, key=self.key(n.key))
+            if need.ok:
+                self.remember(need.data.get("need_id"), n.key)
         for f in (f for f in self.sc.food if f.t == self.t):
             body = {"lat": f.lat, "lng": f.lng, "dishes": f.dishes, "portions": f.portions, "veg": f.veg,
                     "cooked_at": self.iso(-f.cooked_before), "storage": f.storage, "checklist_ok": True}  # fmt: skip
             reply = self.call("POST", "/food-offers", body, key=self.key(f.key))
+            if reply.ok:
+                self.remember(reply.data.get("offer_id"), f.key)
             if reply.code == "TOO_LATE":
                 self.result.too_late.append(f.key)
                 if f.expect != "too_late":
@@ -146,7 +186,9 @@ class Replay:
             elif f.expect == "too_late":
                 self.result.errors.append(f"{f.key} should have been refused as too late")
         for r in (r for r in self.sc.reports if r.t == self.t):
-            self.call("POST", "/reports", {"lat": r.lat, "lng": r.lng}, photo=True, key=self.key(r.key))
+            report = self.call("POST", "/reports", {"lat": r.lat, "lng": r.lng}, photo=True, key=self.key(r.key))
+            if report.ok and isinstance(report.data.get("case"), dict):
+                self.remember(report.data["case"].get("case_id"), r.key)
 
     # ------------------------------------------------------------------ volunteers and the desk
     def act(self, task: dict[str, Any], action: str, vol: str, **extra: Any) -> Reply:
@@ -166,19 +208,20 @@ class Replay:
             reply = self.call("GET", "/tasks", who=van(vol), query={"volunteer_id": vol})
             if not reply.ok:
                 continue
-            for task in reply.data:
-                tid, status = task["task_id"], task["status"]
+            for task in self.in_order(list(reply.data)):
+                tid, status, name = task["task_id"], task["status"], self.name(task)
                 if status == "offered" and task.get("offered_to") == vol:
                     mark = (tid, vol, task["version"])
                     if mark in self.decided:
                         continue
                     self.decided.add(mark)
                     choice = pick({"accept": odds.accept, "decline": odds.decline, "ignore": odds.ignore},
-                                  roll(self.seed, tid, vol, "offer"))  # fmt: skip
+                                  roll(self.seed, name, vol, "offer"))  # fmt: skip
+                    self.result.choices.append((self.t, name, vol, choice))
                     if choice == "accept":
                         claimed = self.act(task, "claim", vol)
                         if claimed.ok:
-                            self.next_step[tid] = self.t + 3 + int(roll(self.seed, tid, "go") * 10)
+                            self.next_step[tid] = self.t + 3 + int(roll(self.seed, name, "go") * 10)
                         else:  # cannot take it (kit, FSSAI, vetting): say no so the next van is asked
                             current = claimed.data.get("current") if isinstance(claimed.data, dict) else None
                             self.act(current or task, "decline", vol)
@@ -187,11 +230,11 @@ class Replay:
                 elif status == "claimed" and task.get("volunteer_id") == vol:
                     due = self.t >= self.next_step.setdefault(tid, self.t + 3)
                     if due and self.act(task, "pickup", vol).ok:
-                        self.next_step[tid] = self.t + 5 + int(roll(self.seed, tid, "drive") * 15)
+                        self.next_step[tid] = self.t + 5 + int(roll(self.seed, name, "drive") * 15)
                 elif status == "picked" and task.get("volunteer_id") == vol and self.t >= self.next_step.get(tid, 0):
                     extra = {}
                     if task["kind"] == "outreach":
-                        extra["outcome"] = pick(odds.outcome, roll(self.seed, tid, "outcome"))
+                        extra["outcome"] = pick(odds.outcome, roll(self.seed, name, "outcome"))
                     self.act(task, "deliver", vol, **extra)
 
     def capable(self, task: dict[str, Any]) -> tuple[str, ...]:
@@ -236,7 +279,7 @@ class Replay:
         if winner:
             self.next_step[task["task_id"]] = self.t + 3
         self.log(f"two vans claim {task['task_id']} at once: {statuses}")
-        return True
+        return sorted(statuses.values()) == [200, 409]  # anything else: try again on the next offered task
 
     def need_change(self) -> bool:
         task = next((t for t in self.live_tasks() if t["status"] == "picked" and t["kind"] == "items"), None)

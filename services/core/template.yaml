@@ -479,6 +479,8 @@ Resources:
       CodeUri: .
       Handler: garmahat_sim.runner.handler
       Timeout: 900
+      EventInvokeConfig:
+        MaximumRetryAttempts: 0  # a retry would empty the demo tables again
       Environment:
         Variables:
           REPLAY_API_URL: !Sub https://${Api}.execute-api.${AWS::Region}.amazonaws.com/${Stage}

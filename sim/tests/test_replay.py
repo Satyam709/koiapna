@@ -22,3 +22,10 @@ def test_full_night_holds_the_invariants() -> None:
     result = run_local(log=print)
     print(f"{result.minutes} scenario minutes, {result.calls} API calls\n{result.line()}")
     assert result.passed, result.errors[:10]
+
+
+def test_same_seed_same_night() -> None:
+    """OPS-3 acceptance: core's ids are random, but two runs of one seed make the same choices."""
+    first, second = (run_local(generate(42, "mini"), log=lambda _: None) for _ in range(2))
+    assert first.choices and first.choices == second.choices
+    assert (first.minutes, first.calls, first.line()) == (second.minutes, second.calls, second.line())

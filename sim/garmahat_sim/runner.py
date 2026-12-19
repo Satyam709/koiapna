@@ -24,14 +24,22 @@ from .transport import Http
 
 
 class RealClock:
-    def __init__(self, speed: float) -> None:
-        self.speed = speed
+    """Scenario minute t starts at ``start + t * 60 / speed`` real seconds: API time counts toward
+    the minute instead of adding to it, so the run takes about duration * 60 / speed seconds."""
+
+    def __init__(self, speed: float, monotonic: Any = time.monotonic, sleep: Any = time.sleep) -> None:
+        self.speed, self._monotonic, self._sleep = speed, monotonic, sleep
+        self._start = monotonic()
+        self._minutes = 0
 
     def now(self) -> datetime:
         return datetime.now(UTC).replace(microsecond=0)
 
     def advance(self, minutes: int) -> None:
-        time.sleep(minutes * 60 / self.speed)
+        self._minutes += minutes
+        wait = self._start + self._minutes * 60 / self.speed - self._monotonic()
+        if wait > 0:
+            self._sleep(wait)
 
 
 def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
@@ -45,6 +53,9 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
     repo = deps.get().repo
     replay_id, speed, seed = str(event["replay_id"]), float(event.get("speed", 20)), int(event.get("seed", 42))
     status = repo.get(ReplayStatus, replay_id)
+    if status.status is not ReplayState.running:  # a retried or stale invoke must not empty the tables again
+        print(f"replay {replay_id} is {status.status.value}, not running: nothing to do")
+        return {"status": status.status.value, "skipped": True}
 
     def save(**changes: Any) -> None:
         nonlocal status
