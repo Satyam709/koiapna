@@ -36,6 +36,15 @@ class Redirect:
 
 
 @dataclass(frozen=True)
+class Text:
+    """A non-JSON body, e.g. the FSSAI record as text/csv."""
+
+    body: str
+    content_type: str
+    filename: str | None = None
+
+
+@dataclass(frozen=True)
 class Route:
     method: str
     path: str
@@ -132,12 +141,16 @@ def route(
             if denied[0]:
                 return _json_response(*denied)
             redirect: list[Redirect] = []
+            text: list[Text] = []
 
             def call() -> tuple[int, str]:
                 result = fn(**params)
                 if isinstance(result, Redirect):
                     redirect.append(result)
                     return 302, ""
+                if isinstance(result, Text):
+                    text.append(result)
+                    return status, ""
                 return render(result, status)
 
             key = header("Idempotency-Key")
@@ -145,6 +158,13 @@ def route(
                 code, body = _guard(call)
                 if redirect:
                     return Response(status_code=302, headers={"Location": redirect[0].url}, body="")
+                if text:
+                    extra: dict[str, str | list[str]] = {}
+                    if text[0].filename:
+                        extra["Content-Disposition"] = f'attachment; filename="{text[0].filename}"'
+                    return Response(
+                        status_code=code, content_type=text[0].content_type, body=text[0].body, headers=extra
+                    )
                 return _json_response(code, body)
 
             replayed = False

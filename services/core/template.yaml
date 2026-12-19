@@ -24,6 +24,18 @@ Parameters:
     Type: String
     Default: ""
     Description: Verified SES sender for donor emails (empty sends none).
+  TelegramChatIds:
+    Type: String
+    Default: ""
+    Description: Team Telegram chat ids for alerts, comma separated (the Telegram allow-list; empty sends none).
+  ReportEmails:
+    Type: String
+    Default: ""
+    Description: Verified addresses for the 7 AM morning report, comma separated.
+  AppUrl:
+    Type: String
+    Default: ""
+    Description: Web app base URL, for the "did help arrive?" link.
 
 Globals:
   Function:
@@ -61,6 +73,10 @@ Globals:
         WEATHER_TEMP_C: !Ref WeatherTempC
         SENDER_EMAIL: !Ref SenderEmail
         ALERTS_TOPIC_ARN: { "Fn::ImportValue": !Sub "garmahat-${Stage}-AlertsTopicArn" }
+        TELEGRAM_CHAT_IDS: !Ref TelegramChatIds
+        TELEGRAM_TOKEN_PARAM: !Sub /garmahat/${Stage}/telegram_bot_token
+        REPORT_EMAILS: !Ref ReportEmails
+        APP_URL: !Ref AppUrl
 
 Resources:
   Api:
@@ -153,6 +169,12 @@ Resources:
         GetMedia:
           Type: Api
           Properties: { RestApiId: !Ref Api, Method: GET, Path: "/media", Auth: { Authorizer: NONE } }
+        GetMetricsNight:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: GET, Path: "/metrics/night", Auth: { Authorizer: NONE } }
+        GetFoodOffersByOfferIdFssaiRecord:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: GET, Path: "/food-offers/{offer_id}/fssai-record", Auth: { Authorizer: Cognito } }
         GetNeedsSummary:
           Type: Api
           Properties: { RestApiId: !Ref Api, Method: GET, Path: "/needs/summary", Auth: { Authorizer: NONE } }
@@ -351,7 +373,73 @@ Resources:
       Events:
         EveryMinute:
           Type: ScheduleV2
-          Properties: { ScheduleExpression: rate(1 minute) }
+          Properties:  # schedule names are account-wide; SAM's default has no stage in it, so two stages collide
+            Name: !Sub garmahat-core-sweep-${Stage}
+            ScheduleExpression: rate(1 minute)
+
+  # --------------------------------------------------------------------------- CORE-8 (Venkatesh)
+  SchedulerPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      Description: CORE-8 jobs - set the Cold Night flag, read the SecureString Telegram token.
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action: ssm:PutParameter
+            Resource: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/garmahat/${Stage}/*
+          - Effect: Allow
+            Action: kms:Decrypt
+            Resource: "*"
+            Condition:
+              StringEquals:
+                kms:ViaService: !Sub ssm.${AWS::Region}.amazonaws.com
+
+  ColdNightFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub garmahat-core-cold-night-${Stage}
+      CodeUri: .
+      Handler: garmahat_core.schedulers.cold_night_handler
+      Policies: [!Ref EnginePolicy, !Ref SchedulerPolicy]
+      Events:
+        Daily1800Ist:
+          Type: ScheduleV2
+          Properties:
+            Name: !Sub garmahat-core-cold-night-${Stage}
+            ScheduleExpression: cron(0 18 * * ? *)
+            ScheduleExpressionTimezone: Asia/Kolkata
+
+  NightWatchFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub garmahat-core-night-watch-${Stage}
+      CodeUri: .
+      Handler: garmahat_core.schedulers.night_watch_handler
+      Timeout: 55
+      Policies: [!Ref EnginePolicy, !Ref SchedulerPolicy]
+      Events:
+        EveryFiveMinutes:  # must match schedulers.WINDOW
+          Type: ScheduleV2
+          Properties:
+            Name: !Sub garmahat-core-night-watch-${Stage}
+            ScheduleExpression: rate(5 minutes)
+
+  MorningReportFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub garmahat-core-morning-report-${Stage}
+      CodeUri: .
+      Handler: garmahat_core.schedulers.morning_report_handler
+      Timeout: 60
+      Policies: [!Ref EnginePolicy, !Ref SchedulerPolicy]
+      Events:
+        Daily0700Ist:
+          Type: ScheduleV2
+          Properties:
+            Name: !Sub garmahat-core-morning-report-${Stage}
+            ScheduleExpression: cron(0 7 * * ? *)
+            ScheduleExpressionTimezone: Asia/Kolkata
 
 Outputs:
   ApiUrl:

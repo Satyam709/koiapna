@@ -1,8 +1,9 @@
-"""Outbound messages: the live map (AppSync), SMS (SNS), email (SES).
+"""Outbound messages: the live map (AppSync), SMS (SNS), email (SES), Telegram.
 
 Best effort by design: a failed notification is logged and never fails the
 state change that caused it. **SMS only ever goes to numbers on the team
-allow-list**; any other destination is skipped.
+allow-list**; any other destination is skipped. Telegram, a free stand-in while
+SNS SMS is in the sandbox, only ever goes to the team chats in TELEGRAM_CHAT_IDS.
 """
 
 from __future__ import annotations
@@ -137,8 +138,43 @@ def donor(target: dict[str, Any] | None, subject: str, text: str) -> bool:
     return sms(parsed.to, text) if parsed.channel is NotifyChannel.sms else email(parsed.to, subject, text)
 
 
+_telegram_token: str | None = None
+
+
+def telegram(text: str) -> int:
+    """Message the team's Telegram chats. Returns how many chats got it."""
+    global _telegram_token
+    chats = [c.strip() for c in config.env("TELEGRAM_CHAT_IDS").split(",") if c.strip()]
+    param = config.env("TELEGRAM_TOKEN_PARAM")
+    if not chats or not param:
+        return 0
+    try:
+        if _telegram_token is None:
+            ssm = config.client("ssm", read_timeout=3)
+            _telegram_token = ssm.get_parameter(Name=param, WithDecryption=True)["Parameter"]["Value"]
+    except Exception:
+        logger.exception("telegram token unreadable")
+        return 0
+    sent = 0
+    for chat in chats:
+        body = json.dumps({"chat_id": chat, "text": text[:4000]}).encode()
+        request = urllib.request.Request(
+            f"https://api.telegram.org/bot{_telegram_token}/sendMessage",
+            data=body,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=5):
+                sent += 1
+        except Exception:
+            logger.warning("telegram send failed")  # never log the URL: it holds the token
+    return sent
+
+
 def alert(subject: str, text: str) -> None:
-    """Page the coordinator through the alerts topic (child reports, escalations)."""
+    """Page the coordinator through the alerts topic (child reports, escalations) and Telegram."""
+    telegram(f"{subject}\n{text}")
     topic = config.env("ALERTS_TOPIC_ARN")
     if not topic:
         return
