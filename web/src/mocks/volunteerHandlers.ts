@@ -1,4 +1,5 @@
 import { http, HttpResponse } from 'msw'
+import { runExclusive } from '../lib/exclusive'
 import { IMAGE_CONTENT_TYPES, MAX_UPLOAD_BYTES, TASK_ACTIONS } from '../../../contracts/ts/constants'
 import me from '../../../contracts/fixtures/me_volunteer.json'
 import tasks from '../../../contracts/fixtures/tasks.json'
@@ -99,7 +100,7 @@ export function volunteerHandlers(base = '') {
         }
         return HttpResponse.json(example(source, change))
       }
-      return navigator.locks ? navigator.locks.request('mock:' + source.task_id, apply) : apply()
+      return runExclusive('mock:' + source.task_id, apply)
     })),
   ]
 }

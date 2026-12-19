@@ -1,5 +1,6 @@
 import { openDB, type DBSchema } from 'idb'
 import { mockMode } from './api'
+import { runExclusive } from './exclusive'
 import { actionBody, confirmed, type Client, type Delivery, type Task } from '../volunteer/api'
 
 type Entry = {
@@ -59,10 +60,7 @@ export function problem(status: number, code?: string): NonNullable<SyncResult['
 export function offlineQueue(owner: string, client: Pick<Client, 'action'>, testStore?: Store) {
   const scope = JSON.stringify([mockMode ? 'mock' : import.meta.env.VITE_API_URL || 'live', owner])
   const store = testStore ?? storage(scope)
-  // Serialize across tabs. Transactional head checks and stable keys also protect
-  // browsers without Web Locks against duplicate effects.
-  const exclusive = async <T>(fn: () => Promise<T>) => navigator.locks
-    ? navigator.locks.request('volunteer:' + scope, fn) : fn()
+  const exclusive = <T>(fn: () => Promise<T>) => runExclusive('volunteer:' + scope, fn)
   const discard = (head: string) => store.update(rows =>
     rows[0]?.key === head ? rows.filter(r => r.task !== rows[0]?.task) : rows)
   let active: Promise<SyncResult> | undefined

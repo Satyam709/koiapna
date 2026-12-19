@@ -1,7 +1,8 @@
-import { expect, it, beforeAll, afterAll, afterEach } from 'vitest'
+import { expect, it, beforeAll, afterAll, afterEach, beforeEach, vi } from 'vitest'
 import { setupServer } from 'msw/node'
 import { http, HttpResponse } from 'msw'
 import { createApi } from './api'
+import { runExclusive } from './exclusive'
 import { offlineQueue, type Pending } from './offlineQueue'
 import { actionBody, clientFor, confirmed, type Task } from '../volunteer/api'
 import { volunteerHandlers } from '../mocks/volunteerHandlers'
@@ -19,15 +20,81 @@ const server = setupServer(...volunteerHandlers(origin))
 const signal = new AbortController().signal
 const delivery = { proof_key: null, outcome: null, delivered_qty: 5 }
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
-afterEach(() => server.resetHandlers())
+// Exercise the Node 20 path even on Node versions that expose navigator.
+beforeEach(() => { vi.stubGlobal('navigator', undefined) })
+afterEach(() => {
+  vi.unstubAllGlobals()
+  server.resetHandlers()
+})
 afterAll(() => server.close())
-function queue() {
+function memoryStore() {
   let rows: Pending = []
-  return offlineQueue(owner, client, {
+  return {
     read: async () => [...rows],
-    update: async change => { rows = change([...rows]) },
-  })
+    update: async (change: (rows: Pending[number][]) => Pending) => { rows = change([...rows]) },
+  }
 }
+
+function queue(store = memoryStore()) {
+  return offlineQueue(owner, client, store)
+}
+
+it('serializes independent queues sharing the same store without navigator', async () => {
+  expect(typeof navigator).toBe('undefined')
+  const store = memoryStore()
+  const first = queue(store)
+  const second = queue(store)
+  await first.enqueue(task, 'pickup')
+  const sent: string[] = []
+  server.use(http.post(origin + '/tasks/:id/pickup', ({ request }) => {
+    sent.push(request.headers.get('Idempotency-Key')!)
+    return HttpResponse.json({ ...task, status: 'picked', version: task.version + 1 })
+  }))
+  const [head] = await first.read()
+  const progress = vi.fn()
+  const pending = first.flush(signal, progress)
+  expect(first.flush(signal, progress)).toBe(pending)
+  await Promise.all([pending, second.flush(signal, progress)])
+  expect(sent).toEqual([head!.key])
+  expect(progress).toHaveBeenCalledOnce()
+  expect(await second.read()).toEqual([])
+})
+
+it('queues work by name in FIFO order and releases on failure', async () => {
+  const order: string[] = []
+  let release!: () => void
+  const gate = new Promise<void>(resolve => { release = resolve })
+  const first = runExclusive('a', async () => {
+    order.push('first')
+    await gate
+    throw new Error('failed')
+  })
+  const second = runExclusive('a', () => order.push('second'))
+  const third = runExclusive('a', () => order.push('third'))
+  await runExclusive('b', () => order.push('independent'))
+  expect(order).toEqual(['first', 'independent'])
+  release()
+  await expect(first).rejects.toThrow('failed')
+  await Promise.all([second, third])
+  expect(order).toEqual(['first', 'independent', 'second', 'third'])
+})
+
+it('uses the same browser lock for flush and discard and propagates lock failures', async () => {
+  const request = vi.fn(async (_name: string, work: () => Promise<unknown>) => work())
+  vi.stubGlobal('navigator', { locks: { request } })
+  const q = queue()
+  await q.enqueue(task, 'pickup')
+  const [head] = await q.read()
+  request.mockRejectedValueOnce(new Error('lock denied'))
+  await expect(q.flush(signal, vi.fn())).rejects.toThrow('lock denied')
+  expect(await q.read()).toEqual([head])
+  await q.discard(head!.key)
+  expect(await q.read()).toEqual([])
+  const names = request.mock.calls.map(([name]) => name)
+  expect(names[0]).toMatch(/^volunteer:/)
+  expect(names[0]).toContain(owner)
+  expect(names).toEqual([names[0], names[0]])
+})
 
 it('uses the authenticated identity, version and bearer header for claims', async () => {
   const requests: Request[] = []
