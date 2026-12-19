@@ -152,3 +152,39 @@ demonstrate a conflict. Other scenarios include `expired`, `empty`, `error`,
 Remove the scenario with `localStorage.removeItem('mock:volunteer')`.
 Use a fresh browser context to reset the demo. Prism examples are independent,
 so the default task list has no assignments for its example volunteer.
+
+## WEB-7 · Coordinator dashboard
+
+Use `/coordinator`, `/coordinator/tasks/:id?`, `/coordinator/cases/:id?` and
+`/coordinator/events`. In live mode the in-memory staff token must resolve to
+a coordinator through `GET /me`. The dashboard uses the complete `GET /map/state`
+snapshot. Task priority comes from the linked need's urgency when present.
+Site stock and last-night occupancy are separate observations. The cold-night
+area layer groups only the snapshot cases by the first six geohash characters.
+It is not a historical hotspot service.
+
+For live subscriptions, set `VITE_APPSYNC_GRAPHQL_URL` and
+`VITE_APPSYNC_REALTIME_URL` to the stack's MapEventsGraphQLUrl and
+MapEventsRealtimeUrl outputs. The client uses the coordinator token for
+`onMapEvent`, refreshes the snapshot on connection, and falls back to 20-second
+polling when disconnected or unconfigured. The activity list holds up to 200
+event headers in memory. There is no REST event archive. MSW shows the separate
+historical `events_night.json` example. Metrics refresh independently every 20
+seconds and take their night and totals directly from `GET /metrics/night`.
+
+Configure `VITE_LOCATION_STYLE_URL` with the full Amazon Location style
+descriptor URL for the shared LocationMapName, using the regional
+`maps.geo.<region>.amazonaws.com` host. Set `VITE_LOCATION_BROWSER_KEY` to the
+restricted GetMap browser key. Vite embeds these settings in browser code.
+Never put a Cognito token or AWS secret in this configuration. MapLibre loads
+on demand. Missing settings, WebGL or tile errors leave the location list usable.
+Mock maps show fixture coordinates on a plain background with no tile requests.
+
+The public `/replay` page requires confirmation before calling the demo reset
+operation. Progress is reloadable at `/replay/:replayId`. Status and invariants
+come from REST. No pause, rewind or historical map stream is exposed.
+MSW uses fixtures only and does not reset real data. Try
+`localStorage.setItem('mock:console','metrics-error')` or use `empty`, `error`,
+`forbidden`, `volunteer`, `conflict`, `not-demo` or `running`.
+Clear with `localStorage.removeItem('mock:console')`. No private snapshot or
+subscription payload is persisted in browser storage or a public PWA cache.

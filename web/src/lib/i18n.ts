@@ -1,3 +1,4 @@
+import { consoleCopy } from '../console/copy'
 import { volunteerCopy } from '../volunteer/copy'
 import { foodCopy } from '../features/food/copy'
 import { reportCopy } from '../features/street-report/reportCopy'
@@ -5,7 +6,7 @@ import { journeyCopy } from '../features/give-warmth/journeyCopy'
 
 export const messages = {
   en: {
-    volunteer: volunteerCopy.en, food: foodCopy.en, report: reportCopy.en, journey: journeyCopy.en,
+    desk: consoleCopy.en, volunteer: volunteerCopy.en, food: foodCopy.en, report: reportCopy.en, journey: journeyCopy.en,
     brand: 'Garmahat', tag: 'Community care', title: 'Share warmth tonight.',
     intro: 'Connect spare blankets and fresh meals with people who need them.',
     status: 'Service status', loading: 'Connecting…', ready: 'Connected',
@@ -58,7 +59,7 @@ export const messages = {
     },
   },
   hi: {
-    volunteer: volunteerCopy.hi, food: foodCopy.hi, report: reportCopy.hi, journey: journeyCopy.hi,
+    desk: consoleCopy.hi, volunteer: volunteerCopy.hi, food: foodCopy.hi, report: reportCopy.hi, journey: journeyCopy.hi,
     brand: 'गरमाहट', tag: 'सामुदायिक सेवा', title: 'आज रात गरमाहट बाँटें।',
     intro: 'अतिरिक्त कंबल और ताज़ा भोजन ज़रूरतमंद लोगों तक पहुँचाएँ।',
     status: 'सेवा की स्थिति', loading: 'जुड़ रहे हैं…', ready: 'सेवा उपलब्ध है',

@@ -1,7 +1,7 @@
 import { Volunteer } from './volunteer/Volunteer'
 import { Rescue } from './features/food/Rescue'
 import { StreetReport } from './features/street-report/StreetReport'
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Link, Route, Routes } from 'react-router'
 import { Home } from './features/home/Home'
@@ -10,6 +10,9 @@ import { ItemPage } from './features/give-warmth/ItemPage'
 import type { Receipt } from './features/give-warmth/donationReducer'
 import { messages, type Language } from './lib/i18n'
 import './style.css'
+
+const Dashboard = lazy(() => import('./console/Dashboard'))
+const Replay = lazy(() => import('./console/Replay'))
 
 function App() {
   const [receipt, setReceipt] = useState<Receipt>()
@@ -31,6 +34,8 @@ function App() {
       </button>
     </header>
     <Routes>
+      <Route path="/coordinator/:view?/:id?" element={<Suspense fallback={<main role="status">{copy.food.loading}</main>}><Dashboard copy={copy} /></Suspense>} />
+      <Route path="/replay/:replayId?" element={<Suspense fallback={<main role="status">{copy.food.loading}</main>}><Replay copy={copy} /></Suspense>} />
       <Route path="/volunteer/:taskId?" element={<Volunteer copy={copy} />} />
       <Route path="/food-rescue" element={<Rescue copy={copy} page="title" />} />
       <Route path="/needs" element={<Rescue copy={copy} page="needs" />} />

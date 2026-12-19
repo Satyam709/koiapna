@@ -27,6 +27,6 @@ export default defineConfig({
         src: '/icon-' + size + '.png', sizes: size + 'x' + size, type: 'image/png'
       }))
     },
-    workbox: { globPatterns: ['**/*.{js,css,html,png,svg}'], globIgnores: ['**/mockServiceWorker.js'] }
+    workbox: { globPatterns: ['**/*.{js,css,html,png,svg}'], globIgnores: ['**/mockServiceWorker.js', '**/maplibre-gl-*'] }
   })]
 })
