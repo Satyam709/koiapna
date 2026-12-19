@@ -956,7 +956,7 @@ def build_spec() -> dict[str, Any]:
         "info": {"title": "Garmahat API", "version": __version__, "description": DESCRIPTION},
         "servers": [
             {
-                "url": "https://{api_id}.execute-api.us-east-1.amazonaws.com/{stage}",
+                "url": "https://{api_id}.execute-api.ap-southeast-2.amazonaws.com/{stage}",
                 "variables": {
                     "api_id": {"default": "replace-me", "description": "From the garmahat-core stack output ApiId."},
                     "stage": {"default": "dev", "enum": ["dev", "int", "demo"]},

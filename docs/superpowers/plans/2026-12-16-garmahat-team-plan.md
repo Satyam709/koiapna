@@ -9,7 +9,7 @@
 **Tech Stack:**
 - **Backend:** Python 3.12 Lambdas, Pydantic v2 (contracts), pytest + moto, AWS SAM.
 - **Frontend:** React 18 + Vite + TypeScript PWA, MSW (mock API), Vitest + Playwright, MapLibre + Amazon Location.
-- **Region:** us-east-1.
+- **Region:** ap-southeast-2.
 
 **Spec:** `docs/superpowers/specs/2026-12-15-garmahat-design.md` (read it first). Evidence: `reports/Garmahat research and feasibility.md`. Decisions: `reports/What changed and why.md`.
 
@@ -18,7 +18,7 @@
 ## Global Constraints
 
 - **No product code before Thu Dec 17, 8:00 AM IST.** All code goes in a **new repo `garmahat` created after 8 AM**; this prep repo is never the submission.
-- Region `us-east-1` only. IaC is AWS SAM. Python 3.12 Lambdas. React + Vite + TypeScript PWA hosted on Amplify.
+- Region `ap-southeast-2` only (changed Dec 19: our AWS account blocks us-east-1). IaC is AWS SAM. Python 3.12 Lambdas. React + Vite + TypeScript PWA hosted on Amplify.
 - Store every time as UTC ISO-8601. Display in IST (`Asia/Kolkata`).
 - Use only fictional orgs, volunteers and donors. No real NGO names or logos. **Never message or call any real number.** All SMS go to team phones on an allow-list.
 - DUSIB shelter data: a credited snapshot only. Never use DUSIB branding.

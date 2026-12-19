@@ -35,7 +35,7 @@ contracts/   shared models, OpenAPI, events, fixtures      (all)   ← ready: st
 services/core/   API + engine                            (Satyam; CORE-8 Venkatesh) ← runs locally, not yet deployed: services/core/README.md
 services/ai/     AI Lambdas + eval sets                  (Aditya, Venkatesh)
 web/             PWA + coordinator console               (Jayant)
-infra/           shared SAM stack, CI                     (Satyam) ← shared.yaml ready, not yet deployed
+infra/           shared SAM stack, CI                     (Satyam) ← deployed to dev (ap-southeast-2)
 data/            DUSIB snapshot + seed                    (Aditya)
 sim/             replay simulator + AI cache              (Venkatesh)
 docs/, reports/  design and plans

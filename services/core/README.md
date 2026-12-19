@@ -18,6 +18,15 @@ Sign in to the local API with a made-up token: `Authorization: Bearer dev:volunt
 ```bash
 make deploy-shared STAGE=dev                                  # repo root, first
 make -C services/core deploy STAGE=dev PARAMS="AiMode=fake"   # AiMode=live once the AI Lambdas are up
+make -C services/core seed STAGE=dev                          # fixture data and test logins; safe to repeat
+```
+
+The region is `ap-southeast-2`: our AWS account blocks us-east-1. The API URL is the `ApiUrl` output of `garmahat-core-dev`; Cognito, AppSync and map settings are outputs of `garmahat-shared-dev`.
+
+Test logins are `desk@`, `shelter@`, `collection@` and `vol_01@`..`vol_06@example.com`. They share one password:
+
+```bash
+aws ssm get-parameter --name /garmahat/dev/test-user-password --with-decryption --query Parameter.Value --output text --region ap-southeast-2
 ```
 
 Demo stage: `PARAMS="AiMode=cache TimeScale=20 WeatherTempC=4"`.
