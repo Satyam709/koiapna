@@ -2,9 +2,9 @@
 PY ?= $(shell [ -x ../../.venv/bin/python ] && echo ../../.venv/bin/python || echo python3)
 SAM ?= sam
 STAGE ?= dev
-REGION := us-east-1
+REGION ?= ap-southeast-2
 
-.PHONY: install test lint cov scenario local routes bundle build deploy
+.PHONY: install test lint cov scenario local routes bundle build deploy seed
 
 install:            ## contracts + core + dev tools into the current Python
 	$(PY) -m pip install -q -e '../../contracts[dev]' -e '.[dev]'
@@ -45,3 +45,6 @@ deploy: build       ## deploy garmahat-core-$(STAGE) (needs AWS credentials and 
 	$(SAM) deploy --stack-name garmahat-core-$(STAGE) --region $(REGION) --resolve-s3 \
 	  --capabilities CAPABILITY_IAM --no-fail-on-empty-changeset --no-confirm-changeset \
 	  --parameter-overrides Stage=$(STAGE) $(PARAMS)
+
+seed:               ## fixture data and test logins on a deployed stage; safe to repeat
+	$(PY) scripts/dev_stack.py --stage $(STAGE) --region $(REGION)
