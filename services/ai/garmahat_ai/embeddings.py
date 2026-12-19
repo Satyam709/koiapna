@@ -15,12 +15,14 @@ index (`index_name`) and its own merge thresholds (calibrate on eval/golden/dedu
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import math
 import os
 from dataclasses import dataclass
 from typing import Any
 
+from .cache import cache_mode, read_cached, save_cached
 from .llm import HttpPost, LlmUnavailable, _urllib_post, gemini_json, gemini_key
 
 GEMINI_EMBED_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:embedContent"
@@ -171,9 +173,25 @@ def embed_image(
     post: HttpPost | None = None,
 ) -> Embedding:
     """Embed a BLURRED report photo with the configured provider."""
+    if cache_mode():
+        raise EmbeddingUnavailable("AI_MODE=cache")
     chosen = embed_provider()
     if chosen == "gemini":
         return Embedding(normalise(_gemini_embed(image, mime, post)), "gemini")
     if chosen == "titan":
         return Embedding(normalise(_titan_embed(image, bedrock_client)), "titan")
     raise EmbeddingUnavailable("EMBED_PROVIDER=none")
+
+
+def embed_saved(image: bytes, *, s3: Any, bedrock_client: Any = None) -> Embedding:
+    """``embed_image`` through the replay cache. The vector depends only on the photo and the provider, so it
+    is right on any night; which case it matches is worked out fresh by ``find_duplicate``."""
+    photo = {"index": index_name(), "sha256": hashlib.sha256(image).hexdigest()}
+    if saved := read_cached("embed", photo, s3):
+        try:
+            return Embedding([float(v) for v in saved["vector"]], str(saved["provider"]))
+        except (KeyError, TypeError, ValueError):
+            pass  # a damaged entry counts as a miss
+    emb = embed_image(image, bedrock_client=bedrock_client)
+    save_cached("embed", photo, {"vector": emb.vector, "provider": emb.provider}, s3)
+    return emb

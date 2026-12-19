@@ -1,0 +1,6 @@
+-r requirements.txt
+boto3>=1.35
+botocore[crt]  # credentials from `aws login`
+pytest>=8
+ruff>=0.6
+mypy>=1.11

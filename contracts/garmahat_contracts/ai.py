@@ -130,8 +130,11 @@ class ReportText(ContractModel):
 def ai_cache_key(kind: str, request: BaseModel | dict[str, Any]) -> str:
     """Stable key for the replay AI cache: ``<kind>/<sha256 of canonical JSON>``.
 
-    Everyone (core's ``AiClient``, the cache writer, the simulator) must compute
-    keys with this function so cache hits are guaranteed.
+    Everyone computes keys with this function. Pass **only what the AI is given**
+    (a photo's key or hash), as a dict when the Lambda request holds more than that.
+    Never pass case ids, times, weather or positions: core sets them anew on every
+    run, so a key that contains them never hits. For the same reason save only what
+    the AI produced, and work out scores, matches and times again on every run.
     """
     data = request.model_dump(mode="json") if isinstance(request, BaseModel) else request
     canonical = json.dumps(data, sort_keys=True, separators=(",", ":"), ensure_ascii=False)

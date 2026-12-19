@@ -89,7 +89,13 @@ Full schemas, examples and error cases: `openapi.yaml` (open it in any OpenAPI v
 | `garmahat-ai-tts` | Venkatesh | `TtsRequest {text_hi}` → `TtsResponse {audio_key}` |
 | `garmahat-ai-report` | Venkatesh | `ReportRequest {metrics}` → `ReportText {text_en, text_hi, used_template}` |
 
-Replay cache keys are `ai_cache_key(kind, request)` = `<kind>/<sha256 of canonical JSON>`. Everyone computes keys with that one function.
+Replay cache keys are `ai_cache_key(kind, request)` = `<kind>/<sha256 of canonical JSON>`. Everyone computes keys with that one function, and follows three rules ([#13](https://github.com/Satyam709/garmahat/issues/13)):
+
+1. **Key = only what the AI is given** (a photo's key or hash). Never case ids, times, weather or positions: they change on every run, so the key would never hit.
+2. **Saved answer = only what the AI produced** (facts, a vector, a transcript). Scores, matches and cooking times are worked out fresh, or they go stale.
+3. **`AI_MODE=cache` never calls a live AI service.** A miss gives the same fallback as an AI outage.
+
+How to record and replay: [`services/ai/README.md`](../services/ai/README.md#replay-cache-ai_mode).
 
 ## Storage (infra/shared.yaml) and environment
 
@@ -113,7 +119,7 @@ Tables are `garmahat-<stage>-<name>`, on-demand. Store each record as `Model.mod
 
 Buckets: `garmahat-<stage>-{raw,media,cache}-<account>` (raw expires after 1 day). Stack exports are `garmahat-<stage>-<Output>` (e.g. `garmahat-dev-TasksTable`, `garmahat-dev-MapEventsGraphQLUrl`); see `infra/shared.yaml` Outputs.
 
-Lambda environment variable names (use these, never hard-code names): `STAGE`, `TABLE_ORGS`, `TABLE_SITES`, `TABLE_STOCK`, `TABLE_NEEDS`, `TABLE_ITEM_CHECKS`, `TABLE_ITEMS`, `TABLE_FOOD_LOTS`, `TABLE_CASES`, `TABLE_TASKS`, `TABLE_VOLUNTEERS`, `TABLE_EVENTS`, `TABLE_IDEMPOTENCY`, `TABLE_REPLAYS`, `RAW_BUCKET`, `MEDIA_BUCKET`, `CACHE_BUCKET`, `MAP_EVENTS_URL`, `LOCATION_ROUTE_CALCULATOR`, `LOCATION_PLACE_INDEX`, `SMS_ALLOW_LIST_PARAM`, `AI_MODE` (`live`|`cache`).
+Lambda environment variable names (use these, never hard-code names): `STAGE`, `TABLE_ORGS`, `TABLE_SITES`, `TABLE_STOCK`, `TABLE_NEEDS`, `TABLE_ITEM_CHECKS`, `TABLE_ITEMS`, `TABLE_FOOD_LOTS`, `TABLE_CASES`, `TABLE_TASKS`, `TABLE_VOLUNTEERS`, `TABLE_EVENTS`, `TABLE_IDEMPOTENCY`, `TABLE_REPLAYS`, `RAW_BUCKET`, `MEDIA_BUCKET`, `CACHE_BUCKET`, `MAP_EVENTS_URL`, `LOCATION_ROUTE_CALCULATOR`, `LOCATION_PLACE_INDEX`, `SMS_ALLOW_LIST_PARAM`, `AI_MODE` (`live`|`record`|`cache`).
 
 ## Changes from the team plan §2 (please review before approving)
 

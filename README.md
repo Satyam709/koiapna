@@ -33,7 +33,8 @@ Built for the WeMakeDevs × AWS **Winter Hacks** (Dec 17–20, 2026). All code i
 ```
 contracts/   shared models, OpenAPI, events, fixtures      (all)   ← ready: start at contracts/README.md
 services/core/   API + engine                            (Satyam; CORE-8 Venkatesh) ← runs locally, not yet deployed: services/core/README.md
-services/ai/     AI Lambdas + eval sets                  (Aditya, Venkatesh)
+services/ai/     AI Lambdas: language, voice, dedup       (Venkatesh)
+services/ai-vision/  AI Lambdas: item check, triage, blur (Aditya)
 web/             PWA + coordinator console               (Jayant)
 infra/           shared SAM stack, CI                     (Satyam) ← deployed to dev (ap-southeast-2)
 data/            DUSIB snapshot + seed                    (Aditya)

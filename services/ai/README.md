@@ -38,7 +38,46 @@ curl -X POST "$AGENT_ASK_URL" -H "Authorization: Bearer $ID_TOKEN" -d '{"questio
 An AI service failing never fails the call: voice returns an empty draft (the typed form), the
 report falls back to the template, dedup falls back to distance and time ("possible", never
 "merge"). With `EMBED_PROVIDER=gemini` dedup never merges either: it compares descriptions, and
-two different people can match as well as one person does. Only a malformed request raises. `AI_MODE=cache` serves the replay cache first.
+two different people can match as well as one person does. Only a malformed request raises (and tts,
+which has no fallback answer: core then sends the text message without audio).
+
+## Replay cache (`AI_MODE`)
+"Replay a cold night" must make **no live AI call** and still show what the AI really saw
+([#13](https://github.com/Satyam709/garmahat/issues/13)). `AI_MODE` is the `AiMode` stack parameter:
+
+| `AI_MODE` | Saved answer exists | No saved answer |
+|---|---|---|
+| `live` (default) | not read | calls the AI, saves nothing |
+| `record` | used | calls the AI and saves the answer (never a fallback) |
+| `cache` | used | **fallback, never a live call** |
+
+Only what the AI produced is saved, under a key made only of what it was given (`cache.py`):
+
+| Lambda | Key | Saved | Worked out fresh | Miss in `cache` mode |
+|---|---|---|---|---|
+| dedup | `embed`: sha256 of the blurred photo + vector index name | the photo's vector | nearby cases, similarity, verdict | distance and time only (`possible`) |
+| voice-food | `voice_food`: `audio_key` | the transcript | the draft, by the rules parser (cooking time counts from now) | empty draft (the typed form) |
+| report | `report`: the metrics | the text | | template |
+| tts | sha256 of the text (`media/tts/`) | the mp3 | | raises: the message goes out without audio |
+
+In `cache` mode `provider()` is always `rules`, so anything that asks it (the coordinator assistant too)
+stays off the models. Item check, triage and blur follow the same rules in `services/ai-vision`.
+
+**Record for the demo.** Do it on the demo stage: saved triage answers point to blurred photos in that
+stage's media bucket. Needs the replay ([#7](https://github.com/Satyam709/garmahat/pull/7)) merged, with street photos.
+
+1. Deploy both stacks in record mode:
+   ```sh
+   make -C services/ai deploy STAGE=demo PARAMS="VectorBucket=<bucket> AiMode=record"
+   make -C services/ai-vision deploy STAGE=demo AI_MODE=record RAW_BUCKET=<demo raw> MEDIA_BUCKET=<demo media> CACHE_BUCKET=<demo cache>
+   ```
+2. Run the replay. Run it again until `aws s3 ls --recursive s3://<demo cache>` stops growing: answers lost
+   to a rate limit (429) are not saved, so the next run fills the gaps.
+3. Deploy both again with `AiMode=cache` / `AI_MODE=cache`, same other parameters.
+4. Run the replay twice and check that the dedup Lambda logs no `replay cache miss`, triage logs no
+   `cache_miss`, and the reports show photos.
+
+Record again after changing a model, a prompt or a replay photo.
 
 ## Models: swappable
 The account cannot call Bedrock yet (quota 0, support case open), so models sit behind settings:

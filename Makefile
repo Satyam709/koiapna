@@ -1,5 +1,5 @@
 # Garmahat root Makefile. Each folder owns its own Makefile with at least `test`.
-FOLDERS := contracts services/core services/ai web sim data
+FOLDERS := contracts services/core services/ai services/ai-vision web sim data
 STAGE ?= dev
 REGION ?= ap-southeast-2
 SAM ?= sam

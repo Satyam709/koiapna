@@ -25,9 +25,9 @@ from garmahat_contracts.ai import (
 )
 from garmahat_contracts.ids import new_id
 
-from ..cache import read_cached
+from ..cache import cache_mode, read_cached, save_cached
 from ..dedup import DynamoCases, S3VectorStore, find_duplicate
-from ..embeddings import embed_image, embed_provider
+from ..embeddings import embed_provider, embed_saved
 from ..llm import provider
 from ..report_writer import template_report, write_report
 from ..voice import VoiceError, empty_draft, extract_food, speak_hi, transcribe_hi
@@ -53,16 +53,26 @@ def _bedrock() -> Any:
 
 
 # --------------------------------------------------------------------------- garmahat-ai-voice-food
+def _transcript(req: VoiceFoodRequest) -> str:
+    """What was said, through the replay cache. Only the words are saved: the draft built from them has a
+    cooking time that counts from now."""
+    s3 = _client("s3")
+    saved = read_cached("voice_food", req, s3)
+    if saved and isinstance(saved.get("transcript"), str):
+        return str(saved["transcript"])
+    if cache_mode():
+        raise VoiceError("NOT_CACHED", "AI_MODE=cache and this voice note was never recorded")
+    text = transcribe_hi(req.audio_key, bucket=os.environ["RAW_BUCKET"], transcribe=_client("transcribe"), s3=s3)
+    save_cached("voice_food", req, {"transcript": text}, s3)
+    return text
+
+
 def voice_food(event: dict[str, Any], context: Any) -> dict[str, Any]:
     req = VoiceFoodRequest.model_validate(event)  # bad request -> raise
-    if cached := read_cached("voice_food", req, _client("s3")):
-        return cached
     match = _DRAFT_IN_KEY.search(req.audio_key)
     draft_id = match.group(1) if match else new_id("drf")
     try:
-        transcript = transcribe_hi(
-            req.audio_key, bucket=os.environ["RAW_BUCKET"], transcribe=_client("transcribe"), s3=_client("s3")
-        )
+        transcript = _transcript(req)
     except VoiceError as exc:
         logger.warning("transcription failed", extra={"code": exc.code})
         return empty_draft(draft_id).model_dump(mode="json")
@@ -88,6 +98,8 @@ def report(event: dict[str, Any], context: Any) -> dict[str, Any]:
     except Exception:
         logger.exception("report writer failed, using the template")
         text = template_report(req.metrics)
+    if not text.used_template:
+        save_cached("report", req, text.model_dump(mode="json"), _client("s3"))
     logger.info("morning report", extra={"used_template": text.used_template, "night": str(req.metrics.night_of)})
     return text.model_dump(mode="json")
 
@@ -95,8 +107,6 @@ def report(event: dict[str, Any], context: Any) -> dict[str, Any]:
 # --------------------------------------------------------------------------- garmahat-ai-dedup
 def dedup(event: dict[str, Any], context: Any) -> dict[str, Any]:
     req = DedupRequest.model_validate(event)
-    if cached := read_cached("dedup", req, _client("s3")):
-        return cached
     image: bytes | None = None
     vectors = None
     if embed_provider() != "none" and req.blurred_key and os.environ.get("VECTOR_BUCKET"):
@@ -106,13 +116,14 @@ def dedup(event: dict[str, Any], context: Any) -> dict[str, Any]:
         except Exception:
             logger.exception("could not load the blurred image; distance and time only")
     bedrock = _client("bedrock-runtime") if embed_provider() == "titan" else None
+    s3 = _client("s3")  # created here: the photos are embedded in threads
     source = DynamoCases(boto3.resource("dynamodb").Table(os.environ["TABLE_CASES"]))
     resp = find_duplicate(
         req,
         source=source,
         image=image,
         vectors=vectors,
-        embed=lambda img: embed_image(img, bedrock_client=bedrock),
+        embed=lambda img: embed_saved(img, s3=s3, bedrock_client=bedrock),
         load_image=_media,
     )
     logger.info("dedup", extra={"verdict": resp.verdict.value, "similarity": resp.similarity})

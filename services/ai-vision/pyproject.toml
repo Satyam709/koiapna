@@ -1,0 +1,23 @@
+[tool.pytest.ini_options]
+pythonpath = [".", "../../contracts"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["garmahat_contracts"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "S", "PT"]
+ignore = ["S101", "S311"]
+per-file-ignores = { "garmahat_vision/item_check.py" = ["E501"], "garmahat_vision/triage.py" = ["E501"] }  # prompt text
+
+[tool.mypy]
+strict = true
+mypy_path = ["../../contracts"]
+plugins = ["pydantic.mypy"]
+exclude = ["tests/", "eval/", "garmahat_contracts/"]
+
+[[tool.mypy.overrides]]
+module = ["boto3", "botocore.*"]
+ignore_missing_imports = true
