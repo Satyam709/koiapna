@@ -34,6 +34,16 @@ class VirtualClock:
             self.at += timedelta(minutes=1)
             self.flow.tick()
             self.sweep.run(self.repo)
+            forget_moto_instances()
+
+
+def forget_moto_instances() -> None:
+    """moto lists every model object it ever creates (for its dashboard), including the full table copy
+    it makes for each TransactWriteItems rollback. Over a night that is thousands of table copies (GBs).
+    The backend still holds the live tables, so dropping the list loses nothing."""
+    from moto.core.model_instances import reset_model_data
+
+    reset_model_data()
 
 
 def run_local(scenario: Scenario | None = None, log: Any = print, after: Any = None, **ai_answers: str) -> ReplayResult:
