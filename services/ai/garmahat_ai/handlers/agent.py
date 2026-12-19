@@ -4,7 +4,7 @@ Behind an HTTP API with a Cognito JWT authorizer (the shared user pool and web c
 coordinator and admin groups may ask. The caller's own token is passed to core, so the agent reads
 exactly what that coordinator may read and no service password exists.
 
-Env: CORE_API_BASE, AI_PROVIDER, GEMINI_API_KEY_PARAM, GEMINI_MODEL (optional).
+Env: CORE_API_BASE, AI_MODE, AI_PROVIDER, OPENROUTER_API_KEY_PARAM, OPENROUTER_MODELS.
 """
 
 from __future__ import annotations

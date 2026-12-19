@@ -6,9 +6,9 @@ requires-python = ">=3.12"
 dependencies = ["garmahat-contracts", "boto3>=1.35", "aws-lambda-powertools>=3,<4", "tzdata"]
 
 [project.optional-dependencies]
-agent = ["strands-agents[gemini]>=1.70"] # AI-7 coordinator assistant (its own Lambda)
+agent = ["strands-agents[openai]>=1.70"] # AI-7 coordinator assistant (its own Lambda)
 dev = [
-  "strands-agents[gemini]>=1.70",
+  "strands-agents[openai]>=1.70",
   "botocore[crt]", # lets local scripts use `aws login` credentials
   "pytest>=8",
   "pytest-cov>=5",

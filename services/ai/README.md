@@ -20,14 +20,16 @@ A Strands agent the night desk can ask in Hindi or English: "which shelters have
 - **The coordinator's own login.** `/agent/ask` sits behind an HTTP API with a JWT authorizer on the
   shared user pool and web client; the handler allows only the `coordinator` and `admin` groups and
   passes the caller's ID token on to core. No service account or stored password.
-- **Tools:** `list_open_needs`, `list_uncovered_cases`, `shelters_without_food_tonight`,
-  `food_at_risk`, `get_metrics`. One `/map/state` read per question.
-- **Model:** native Strands `GeminiModel` (`gemini-3.5-flash-lite`); the OpenAI-compatible endpoint
-  rejects Gemini 3 tool calls. `AI_PROVIDER=bedrock` switches to Nova. If the model fails, the food,
-  food-at-risk and uncovered-report questions are answered straight from the tools; anything else
-  gets "unavailable", never a guess.
-- Its own stack (`garmahat-ai-agent-<stage>`): Strands and the Gemini SDK are large, and the
-  language Lambdas stay small.
+- **Tools:** `list_open_needs`, `list_uncovered_cases` (highest risk first), `shelters_without_food_tonight`,
+  `food_at_risk`, `get_metrics` (any night, by `night_of`). One `/map/state` read per question. Exact
+  positions of people sleeping outside never reach the model: a report is its case id, risk and score.
+- **Model:** OpenRouter, like the other AI stacks: Strands `OpenAIModel` with `OPENROUTER_MODELS` in
+  order and `data_collection: deny`. Tool calls were checked with each model in the default list
+  (`mistral-5-nano`, `gemini-3.5-flash-lite`): 2.5-3.6 s, English and Hindi. `AI_PROVIDER=bedrock`
+  switches to Nova. If the model fails, the food, food-at-risk and uncovered-report questions are
+  answered straight from the tools; anything else gets "unavailable", never a guess.
+- Its own stack (`garmahat-ai-agent-<stage>`): Strands and its SDKs are large, and the language
+  Lambdas stay small.
 - **Replay cache:** with `AiMode=cache` (the demo stage) it never calls a model, like the other AI
   Lambdas: `provider()` is `rules`, so the food, food-at-risk and uncovered-report questions are
   answered from the tools and anything else gets "unavailable". There is nothing to record: it

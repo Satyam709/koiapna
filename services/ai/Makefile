@@ -36,12 +36,12 @@ deploy: build       ## needs the shared stack (garmahat-shared-$(STAGE)) deploye
 	  --resolve-s3 --capabilities CAPABILITY_IAM --no-fail-on-empty-changeset \
 	  --parameter-overrides Stage=$(STAGE) $(PARAMS)
 
-# AI-7 assistant: its own stack (Strands and the Gemini SDK are large). CORE_API_URL is core's REST base.
+# AI-7 assistant: its own stack (Strands and its SDKs are large). CORE_API_URL is core's REST base.
 bundle-agent:
 	rm -rf .sam-agent && mkdir -p .sam-agent
 	cp -r garmahat_ai .sam-agent/ && cp agent.template.yaml .sam-agent/template.yaml
 	cp -r ../../contracts/garmahat_contracts .sam-agent/
-	printf 'pydantic>=2.9,<3\naws-lambda-powertools>=3,<4\ntzdata\nstrands-agents[gemini]>=1.70\n' > .sam-agent/requirements.txt
+	printf 'pydantic>=2.9,<3\naws-lambda-powertools>=3,<4\ntzdata\nstrands-agents[openai]>=1.70\n' > .sam-agent/requirements.txt
 	find .sam-agent -name __pycache__ -prune -exec rm -rf {} +
 
 deploy-agent: bundle-agent

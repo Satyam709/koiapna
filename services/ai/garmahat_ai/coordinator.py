@@ -4,10 +4,12 @@
   ``GET /map/state`` and ``GET /metrics/night``. No tool can claim, assign, edit or delete.
 - It calls core with the coordinator's own Cognito token, so it sees exactly what that
   coordinator may see. No service password is stored anywhere.
-- Model by ``AI_PROVIDER``: ``gemini`` (native Strands ``GeminiModel``; the OpenAI-compatible
-  endpoint drops fields Gemini 3 tool calls need) or ``bedrock`` (Amazon Nova). With no model,
-  or if it fails, questions the tools answer directly (food at shelters, uncovered reports, food
-  close to its safe-until time) are still answered; anything else gets a clear "unavailable".
+- Model by ``AI_PROVIDER``: ``openrouter`` (Strands ``OpenAIModel`` on OpenRouter, the team's one
+  provider; ``OPENROUTER_MODELS`` in order, only hosts that don't keep our data) or ``bedrock``
+  (Amazon Nova). With no model, or if it fails, questions the tools answer directly (food at
+  shelters, uncovered reports, food close to its safe-until time) are still answered; anything
+  else gets a clear "unavailable". ``AI_MODE=cache`` (the demo) never builds a model.
+- Exact positions of people sleeping outside never go to the model: a case is its id and risk.
 """
 
 from __future__ import annotations
@@ -20,21 +22,24 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 from urllib import parse, request
 
-from .llm import DEFAULT_GEMINI_MODEL, gemini_key, provider
+from garmahat_contracts.rules import night_of
+
+from .llm import OPENROUTER_URL, openrouter_key, openrouter_models, provider
 
 # Map state lists only non-terminal tasks, so a delivered task has already moved its need on.
 ACTIVE_TASK = {"offered", "claimed", "picked"}
 OPEN_NEED = {"open", "partially_fulfilled"}
 OPEN_CASE = {"new", "possible_duplicate", "handed_to_dusib", "outreach_dispatched"}
 OPEN_LOT = {"open", "matched"}
+RISK_ORDER = {"HIGH": 0, "MEDIUM": 1, "LOW": 2}
 MAX_QUESTION = 500
 
 SYSTEM_PROMPT = (
     "You help the night-desk coordinator of Delhi NGOs during a cold night. Answer in short plain "
     "sentences, in the language of the question (Hindi or English). Use the tools for every fact; "
-    "never invent shelters, numbers, people or times. Name shelters by name, not by id. You can "
-    "only read data: if asked to change, assign, claim or cancel anything, say the coordinator "
-    "must do it in the console."
+    "never invent shelters, numbers, people or times. Name shelters by name, not by id. Plain text, "
+    "no markdown. Street reports are listed highest risk first. You can only read data: if asked to "
+    "change, assign, claim or cancel anything, say the coordinator must do it in the console."
 )
 
 Getter = Callable[[str], Any]
@@ -114,22 +119,26 @@ class ReadTools:
         ]
 
     def list_uncovered_cases(self) -> list[dict[str, Any]]:
-        """Open street reports with no volunteer on the way."""
+        """Open street reports with no volunteer on the way, highest risk first. No position: where a
+        person sleeps is not the model's business, and the case id finds the report in the console."""
         self.calls.append("list_uncovered_cases")
         state = self._state()
         covered = {t.get("case_id") for t in state.get("tasks", []) if t.get("status") in ACTIVE_TASK}
-        return [
-            {
-                "case_id": c.get("case_id"),
-                "status": c.get("status"),
-                "reported_at": c.get("reported_at"),
-                "urgency": (c.get("triage") or {}).get("urgency"),
-                "lat": c.get("lat"),
-                "lng": c.get("lng"),
-            }
-            for c in state.get("cases", [])
-            if c.get("status") in OPEN_CASE and c.get("case_id") not in covered
-        ]
+        out = []
+        for c in state.get("cases", []):
+            if c.get("status") in OPEN_CASE and c.get("case_id") not in covered:
+                triage = c.get("triage") or {}
+                out.append(
+                    {
+                        "case_id": c.get("case_id"),
+                        "risk": triage.get("risk"),
+                        "score": triage.get("score"),
+                        "child": bool(triage.get("escalate_child")),
+                        "status": c.get("status"),
+                        "reported_at": c.get("reported_at"),
+                    }
+                )
+        return sorted(out, key=lambda c: (RISK_ORDER.get(str(c["risk"]), 3), -(c["score"] or 0), str(c["reported_at"])))
 
     def shelters_without_food_tonight(self) -> list[dict[str, Any]]:
         """Shelters with an open meals need and no food on the way for it."""
@@ -173,28 +182,33 @@ class ReadTools:
                 )
         return sorted(out, key=lambda x: x["minutes_left"])
 
-    def get_metrics(self, date: str | None = None) -> dict[str, Any]:
+    def get_metrics(self, night: str | None = None) -> dict[str, Any]:
+        """One night's numbers; ``night`` is the night_of date (YYYY-MM-DD), None for tonight."""
         self.calls.append("get_metrics")
-        result = self.api.get("/metrics/night", {"date": date} if date else None)
+        result = self.api.get("/metrics/night", {"night_of": night} if night else None)
         return result if isinstance(result, dict) else {}
 
 
 def make_model() -> Any:
     """The Strands model for the configured provider, or None."""
     chosen = provider()
-    if chosen == "gemini":
+    if chosen == "openrouter":
         try:
-            key = gemini_key()
+            key = openrouter_key()
         except Exception:  # key not stored or no permission: answer from the data instead
             return None
         if not key:
             return None
-        from strands.models.gemini import GeminiModel
+        from strands.models.openai import OpenAIModel
 
-        return GeminiModel(
-            client_args={"api_key": key},
-            model_id=os.environ.get("GEMINI_MODEL", DEFAULT_GEMINI_MODEL),
-            params={"temperature": 0},
+        models = openrouter_models()
+        extra: dict[str, Any] = {"models": models, "provider": {"data_collection": "deny"}}
+        if effort := os.environ.get("OPENROUTER_REASONING", "minimal"):  # cheap models think hard by default
+            extra["reasoning"] = {"effort": effort}
+        return OpenAIModel(
+            client_args={"api_key": key, "base_url": OPENROUTER_URL, "timeout": 12, "max_retries": 0},
+            model_id=models[0],
+            params={"temperature": 0, "extra_body": extra},
         )
     if chosen == "bedrock":
         from strands.models import BedrockModel
@@ -230,13 +244,15 @@ def make_agent(tools: ReadTools, model: Any) -> Any:
         return dumps(tools.food_at_risk(within_minutes))
 
     @tool
-    def get_metrics(date: str = "") -> str:
-        """Tonight's numbers (blankets, meals, time to help...). date is YYYY-MM-DD, or empty for tonight."""
-        return dumps(tools.get_metrics(date or None))
+    def get_metrics(night_of: str = "") -> str:
+        """One night's numbers (blankets, meals, time to help...). night_of is the date the night began
+        (YYYY-MM-DD; a night runs 18:00-08:00 IST), or empty for tonight."""
+        return dumps(tools.get_metrics(night_of or None))
 
+    tonight = night_of(tools.now())
     return Agent(
         model=model,
-        system_prompt=SYSTEM_PROMPT,
+        system_prompt=f"{SYSTEM_PROMPT} Tonight's night_of is {tonight.isoformat()} ({tonight:%A}).",
         tools=[list_open_needs, list_uncovered_cases, shelters_without_food_tonight, food_at_risk, get_metrics],
         callback_handler=None,
     )
@@ -269,7 +285,8 @@ def direct_answer(question: str, tools: ReadTools) -> str | None:
         cases = tools.list_uncovered_cases()
         if not cases:
             return "No open street report is waiting: a volunteer is on the way to each."
-        return f"{len(cases)} report(s) have nobody on the way: " + ", ".join(str(c["case_id"]) for c in cases)
+        listed = ", ".join(f"{c['case_id']} ({c['risk'] or 'risk unknown'})" for c in cases)
+        return f"{len(cases)} report(s) have nobody on the way, highest risk first: {listed}"
     return None
 
 

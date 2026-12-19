@@ -2,7 +2,7 @@ AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
 Description: >
   Garmahat AI-7 coordinator assistant (Venkatesh): garmahat-ai-agent behind POST /agent/ask.
-  Its own stack because Strands and the Gemini SDK are large; the language Lambdas stay small.
+  Its own stack because Strands and its SDKs are large; the language Lambdas stay small.
   Read-only: it calls GET /map/state and GET /metrics/night on core with the caller's own token.
 
 Parameters:
@@ -19,12 +19,16 @@ Parameters:
     Description: cache = never call a model (demo stage, #13); answers come straight from the read tools
   AiProvider:
     Type: String
-    Default: gemini
-    AllowedValues: [gemini, bedrock, rules]
-  GeminiKeyParam:
+    Default: openrouter
+    AllowedValues: [openrouter, bedrock, rules]
+  OpenRouterKeyParam:
     Type: String
-    Default: /garmahat/gemini_api_key
-    Description: SSM SecureString with the Google AI Studio key (created outside git)
+    Default: /garmahat/openrouter_api_key
+    Description: SSM SecureString with the OpenRouter key (created outside git)
+  OpenRouterModels:
+    Type: String
+    Default: mistralai/mistral-5-nano,google/gemini-3.5-flash-lite
+    Description: models tried in order (comma-separated); each was checked for tool calls
 
 Resources:
   AgentApi:
@@ -64,13 +68,14 @@ Resources:
           CORE_API_BASE: !Ref CoreApiUrl
           AI_MODE: !Ref AiMode
           AI_PROVIDER: !Ref AiProvider
-          GEMINI_API_KEY_PARAM: !Ref GeminiKeyParam
+          OPENROUTER_API_KEY_PARAM: !Ref OpenRouterKeyParam
+          OPENROUTER_MODELS: !Ref OpenRouterModels
           POWERTOOLS_SERVICE_NAME: garmahat-ai-agent
       Policies:
         - Statement:
             - Effect: Allow
               Action: [ssm:GetParameter]
-              Resource: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${GeminiKeyParam}
+              Resource: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${OpenRouterKeyParam}
             - Effect: Allow
               Action: [kms:Decrypt]
               Resource: "*"

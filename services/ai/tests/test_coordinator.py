@@ -1,17 +1,36 @@
 from __future__ import annotations
 
+import copy
 import json
 import os
 from datetime import UTC, datetime
 from typing import Any
 
 import pytest
+from garmahat_contracts import fixtures
+from garmahat_contracts.models import Case
 
 from garmahat_ai import coordinator
 from garmahat_ai.coordinator import ReadOnlyApi, ReadTools, ask, direct_answer, make_agent
 from garmahat_ai.handlers import agent as agent_handler
 
-NOW = datetime(2026, 12, 19, 17, 0, tzinfo=UTC)  # 22:30 IST
+NOW = datetime(2026, 12, 19, 17, 0, tzinfo=UTC)  # 22:30 IST, night_of 2026-12-19
+
+
+def _variant(base: dict[str, Any], case_id: str, risk: str, score: int, reported_at: str) -> dict[str, Any]:
+    """A contract fixture case with another risk (the fixtures are all HIGH), checked against Case."""
+    case = copy.deepcopy(base) | {"case_id": case_id, "status": "new", "reported_at": reported_at}
+    case["triage"] |= {"risk": risk, "score": score, "escalate_child": False}
+    return Case.model_validate(case).model_dump(mode="json")
+
+
+FIXTURE_CASES: list[dict[str, Any]] = fixtures.load_raw("cases.json")  # cas_01..03, all HIGH 7
+CASES = [
+    *FIXTURE_CASES,
+    _variant(FIXTURE_CASES[1], "cas_low", "LOW", 1, "2026-12-17T19:00:00Z"),
+    _variant(FIXTURE_CASES[1], "cas_medium", "MEDIUM", 4, "2026-12-17T19:30:00Z"),
+    {**FIXTURE_CASES[0], "case_id": "cas_closed", "status": "closed"},
+]
 
 STATE: dict[str, Any] = {
     "sites": [
@@ -62,14 +81,9 @@ STATE: dict[str, Any] = {
     "tasks": [
         {"task_id": "t1", "kind": "meals", "need_id": "ned_9", "status": "picked"},
         {"task_id": "t2", "kind": "meals", "need_id": "ned_11", "status": "escalated"},
-        {"task_id": "t3", "kind": "outreach", "need_id": "ned_o", "case_id": "cas_1", "status": "claimed"},
+        {"task_id": "t3", "kind": "outreach", "need_id": "ned_o", "case_id": "cas_01", "status": "claimed"},
     ],
-    "cases": [
-        {"case_id": "cas_1", "status": "outreach_dispatched", "triage": {"urgency": "high"}},
-        {"case_id": "cas_2", "status": "new", "triage": {"urgency": "urgent"}},
-        {"case_id": "cas_3", "status": "closed"},
-        {"case_id": "cas_4", "status": "merged"},
-    ],
+    "cases": CASES,
     "volunteers": [],
     "stock": [],
     "cold_night": True,
@@ -106,8 +120,28 @@ def test_shelters_without_food_tonight(api: ReadOnlyApi) -> None:
     assert got == {"Shelter 10": 60, "Shelter 11": 50}  # 9 has food on the way; 11's task escalated
 
 
-def test_uncovered_cases(api: ReadOnlyApi) -> None:
-    assert [c["case_id"] for c in tools_for(api).list_uncovered_cases()] == ["cas_2"]
+def test_uncovered_cases_highest_risk_first_without_positions(api: ReadOnlyApi) -> None:
+    cases = tools_for(api).list_uncovered_cases()
+    # cas_01 has a van on the way; HIGH first (same score: oldest first), then MEDIUM, then LOW
+    assert [(c["case_id"], c["risk"]) for c in cases] == [
+        ("cas_02", "HIGH"),
+        ("cas_03", "HIGH"),
+        ("cas_medium", "MEDIUM"),
+        ("cas_low", "LOW"),
+    ]
+    assert cases[0]["score"] == 7 and cases[0]["child"] is True
+    assert all(not {"lat", "lng", "geohash", "note"} & set(c) for c in cases)  # where a person sleeps stays out
+
+
+def test_every_tool_runs_on_the_contract_map_state_and_leaks_no_position() -> None:
+    state = fixtures.load_raw("map_state.json")
+    api = ReadOnlyApi("http://core", getter=lambda path: state)
+    tools = ReadTools(api, now=lambda: datetime(2026, 12, 17, 20, 15, tzinfo=UTC))
+    uncovered = tools.list_uncovered_cases()
+    assert [(c["case_id"], c["risk"]) for c in uncovered] == [("cas_02", "HIGH"), ("cas_03", "HIGH")]  # cas_01: tsk_03
+    outputs = [uncovered, tools.list_open_needs(), tools.shelters_without_food_tonight(), tools.food_at_risk(60)]
+    assert '"lat"' not in json.dumps(outputs) and '"lng"' not in json.dumps(outputs)
+    assert tools.shelters_without_food_tonight() == []  # ned_02's meals are on the way (tsk_02 claimed)
 
 
 def test_food_at_risk_counts_only_unallocated_portions_in_the_window(api: ReadOnlyApi) -> None:
@@ -140,7 +174,8 @@ def test_answers_food_at_risk_and_cases_without_a_model(api: ReadOnlyApi) -> Non
     risk = ask("Is any food about to go to waste?", api, model=None, tools=tools_for(api))["answer"]
     assert "dal, rice (30 portions, 40 min left)" in risk
     cases = ask("Which reports have nobody on the way?", api, model=None, tools=tools_for(api))["answer"]
-    assert "cas_2" in cases and "cas_1" not in cases
+    assert "cas_02 (HIGH)" in cases and "cas_01" not in cases
+    assert cases.index("cas_02") < cases.index("cas_medium") < cases.index("cas_low")
 
 
 def test_model_failure_falls_back_to_tools(api: ReadOnlyApi) -> None:
@@ -161,16 +196,16 @@ def test_read_only_by_construction(api: ReadOnlyApi, rec: Recorder) -> None:
     assert public == {"get", "base_url", "timeout_s"}
     tools = tools_for(api)
     tools.list_open_needs(), tools.get_metrics("2026-12-19")
-    assert rec.paths == ["/map/state", "/metrics/night?date=2026-12-19"]
+    assert rec.paths == ["/map/state", "/metrics/night?night_of=2026-12-19"]
     for bad in ("/../admin", "map/state", "/map/state?x=1"):
         with pytest.raises(ValueError):
             api.get(bad)
 
 
 def test_agent_has_exactly_the_five_read_tools(api: ReadOnlyApi) -> None:
-    from strands.models.gemini import GeminiModel
+    from strands.models.openai import OpenAIModel
 
-    agent = make_agent(tools_for(api), GeminiModel(client_args={"api_key": "x"}, model_id="m"))
+    agent = make_agent(tools_for(api), OpenAIModel(client_args={"api_key": "x"}, model_id="m"))
     assert sorted(agent.tool_names) == [
         "food_at_risk",
         "get_metrics",
@@ -180,13 +215,41 @@ def test_agent_has_exactly_the_five_read_tools(api: ReadOnlyApi) -> None:
     ]
 
 
+def test_get_metrics_asks_core_for_the_night_by_night_of(api: ReadOnlyApi, rec: Recorder) -> None:
+    tools = tools_for(api)
+    tools.get_metrics("2026-12-10"), tools.get_metrics(None)
+    assert rec.paths == ["/metrics/night?night_of=2026-12-10", "/metrics/night"]  # core ignores ?date=
+
+
+def test_the_model_knows_which_night_tonight_is(api: ReadOnlyApi) -> None:
+    from strands.models.openai import OpenAIModel
+
+    agent = make_agent(tools_for(api), OpenAIModel(client_args={"api_key": "x"}, model_id="m"))
+    assert "Tonight's night_of is 2026-12-19 (Saturday)" in agent.system_prompt
+
+
+def test_openrouter_model_keeps_data_collection_off(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("AI_PROVIDER", "openrouter")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-test")
+    monkeypatch.setenv("OPENROUTER_MODELS", "mistralai/mistral-5-nano, google/gemini-3.5-flash-lite")
+    model = coordinator.make_model()
+    config = model.get_config()
+    assert config["model_id"] == "mistralai/mistral-5-nano"
+    extra = config["params"]["extra_body"]
+    assert extra["provider"] == {"data_collection": "deny"}
+    assert extra["models"] == ["mistralai/mistral-5-nano", "google/gemini-3.5-flash-lite"]
+    assert model.client_args["base_url"] == "https://openrouter.ai/api/v1" and model.client_args["max_retries"] == 0
+
+
 def test_missing_key_parameter_answers_from_data(api: ReadOnlyApi, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("AI_PROVIDER", "gemini")
+    monkeypatch.setenv("AI_PROVIDER", "openrouter")
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
 
     def missing() -> str:
         raise RuntimeError("ParameterNotFound")
 
-    monkeypatch.setattr(coordinator, "gemini_key", missing)
+    monkeypatch.setattr(coordinator, "openrouter_key", missing)
+    assert coordinator.make_model() is None
     out = ask("Which shelters have no food tonight?", api)
     assert out["source"] == "tools" and "Shelter 10" in out["answer"]
 
@@ -194,8 +257,8 @@ def test_missing_key_parameter_answers_from_data(api: ReadOnlyApi, monkeypatch: 
 def test_cache_mode_never_builds_a_model(api: ReadOnlyApi, monkeypatch: pytest.MonkeyPatch) -> None:
     """#13: with AI_MODE=cache no AI service is called, the assistant included."""
     monkeypatch.setenv("AI_MODE", "cache")
-    monkeypatch.setenv("AI_PROVIDER", "gemini")
-    monkeypatch.setenv("GEMINI_API_KEY", "would-be-used-if-live")
+    monkeypatch.setenv("AI_PROVIDER", "openrouter")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "would-be-used-if-live")
     assert coordinator.make_model() is None
     out = ask("Which shelters have no food tonight?", api, tools=tools_for(api))
     assert out["source"] == "tools" and "Shelter 10 (60 meals)" in out["answer"]
@@ -246,9 +309,9 @@ def test_handler_passes_the_callers_token_to_core(monkeypatch: pytest.MonkeyPatc
     assert seen == {"question": "food?", "token": "Bearer id-token", "base": "http://core"}
 
 
-@pytest.mark.skipif(not os.environ.get("GEMINI_API_KEY"), reason="needs a Gemini key")
-def test_live_gemini_agent(api: ReadOnlyApi, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("AI_PROVIDER", "gemini")
+@pytest.mark.skipif(not os.environ.get("OPENROUTER_API_KEY"), reason="needs an OpenRouter key")
+def test_live_openrouter_agent(api: ReadOnlyApi, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("AI_PROVIDER", "openrouter")
     out = ask("Which shelters have no food tonight?", api, tools=tools_for(api))
-    assert out["source"] == "gemini", out
+    assert out["source"] == "openrouter", out
     assert "10" in out["answer"] and "11" in out["answer"]
