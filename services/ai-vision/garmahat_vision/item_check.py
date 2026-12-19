@@ -1,4 +1,4 @@
-"""AI-1 item facts from Nova Lite, or Gemini when AI_PROVIDER=gemini. Facts only: item_rules decides."""
+"""AI-1 item facts from Nova Lite, Gemini or OpenRouter (AI_PROVIDER). Facts only: item_rules decides."""
 
 from __future__ import annotations
 

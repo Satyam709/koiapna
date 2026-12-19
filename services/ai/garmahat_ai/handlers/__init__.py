@@ -5,7 +5,7 @@ a valid response (an empty draft, a template report, a ``possible``/``none`` ver
 raises only for a bad request, and core treats that as "AI unavailable".
 
 Env: RAW_BUCKET, MEDIA_BUCKET, CACHE_BUCKET, TABLE_CASES, VECTOR_BUCKET, AI_MODE,
-AI_PROVIDER, EMBED_PROVIDER, GEMINI_API_KEY_PARAM.
+AI_PROVIDER, EMBED_PROVIDER, GEMINI_API_KEY_PARAM, OPENROUTER_API_KEY_PARAM, OPENROUTER_MODELS.
 """
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-"""AI-2 person facts from Nova Lite, or Gemini when AI_PROVIDER=gemini. Facts only: risk_rules scores."""
+"""AI-2 person facts from Nova Lite, Gemini or OpenRouter (AI_PROVIDER). Facts only: risk_rules scores."""
 
 from __future__ import annotations
 
