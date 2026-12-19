@@ -1,0 +1,67 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #173b35;
+  background: #fffaf1;
+}
+body { margin: 0 auto; max-width: 72rem; padding: 0 6vw; }
+header, header a, section { display: flex; align-items: center; gap: .75rem; }
+header { justify-content: space-between; padding: 1.4rem 0; border-bottom: 1px solid #173b3526; }
+a { color: inherit; }
+header a { font-size: 1.35rem; font-weight: 750; text-decoration: none; }
+button {
+  font: inherit; font-weight: 600; cursor: pointer;
+  background: transparent; color: inherit; border: 1px solid;
+  border-radius: 2rem; min-height: 44px; padding: .5rem 1rem;
+}
+button:hover { background: #173b35; color: white; }
+main { margin: 12vh auto; max-width: 46rem; }
+small { color: #96380d; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
+h1 { font: bold clamp(2.7rem, 8vw, 6rem)/1.1 Georgia, serif; margin: 1rem 0; }
+:lang(hi) h1 { line-height: 1.4; }
+p { max-width: 38ch; font-size: 1.25rem; line-height: 1.6; }
+section { flex-wrap: wrap; margin-top: 3rem; font-size: .95rem; }
+[role=status] { font-weight: 650; }
+[role=status]::before { content: ''; display: inline-block; border-radius: 50%; background: currentColor; width: .6rem; height: .6rem; margin-right: .5rem; }
+.ready { color: #176240; }
+.error { color: #ac3017; }
+
+/* Shared navigation, form feedback and touch targets */
+.skip-link {
+  position: fixed; top: .5rem; left: .5rem; z-index: 10;
+  background: white; padding: .85rem; transform: translateY(-150%);
+}
+.skip-link:focus { transform: none; }
+:focus-visible { outline: 3px solid #96380d; outline-offset: 3px; }
+:focus { scroll-margin-block: 1rem; }
+header, main, dialog { overflow-wrap: anywhere; }
+header { flex-wrap: wrap; }
+header a { min-height: 44px; }
+main :is(button, a, legend, label, select, textarea, input) { max-width: 100%; box-sizing: border-box; }
+main :is(label, select, input, textarea) { min-width: 0; }
+main :is(input, textarea, select)[aria-invalid=true] { border: 2px solid #ac3017; }
+main :is(button, input, select, textarea):disabled { opacity: .8; cursor: not-allowed; }
+main button:disabled:hover { background: #e5eae8; color: #173b35; }
+:lang(hi) :is(button, a, label, legend, select, h2, h3, small) { line-height: 1.55; letter-spacing: normal; }
+dialog {
+  box-sizing: border-box; width: min(28rem, 90vw); padding: 1.4rem;
+  border: 2px solid; border-radius: 1rem; color: inherit; background: #fffaf1;
+}
+dialog::backdrop { background: #0b221db0; }
+dialog h2 { margin-top: 0; }
+@media (max-width: 400px) {
+  .donation .coordinates { grid-template-columns: minmax(0, 1fr); }
+  .donation .photo-actions label { flex-basis: 100%; }
+  .donation.rescue button { margin-right: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+@media (forced-colors: active) {
+  :focus-visible { outline-color: Highlight !important; }
+  [aria-pressed=true], [aria-current], .donate-link { border: 2px solid Highlight; }
+}

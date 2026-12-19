@@ -1,0 +1,34 @@
+{
+  "name": "garmahat-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "dev:mock": "vite --mode mock",
+    "build": "tsc && vite build",
+    "test": "vitest run",
+    "e2e:mock": "PLAYWRIGHT_BROWSERS_PATH=0 playwright test",
+    "e2e:pwa": "PLAYWRIGHT_BROWSERS_PATH=0 playwright test -c playwright.pwa.config.ts",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@zxing/browser": "^0.2.1",
+    "idb": "^7.1.1",
+    "maplibre-gl": "^6.23.0",
+    "openapi-fetch": "^0.15",
+    "react": "^19",
+    "react-dom": "^19",
+    "react-router": "^7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.55",
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "msw": "^2",
+    "typescript": "^5.9",
+    "vite": "^7",
+    "vite-plugin-pwa": "^1",
+    "vitest": "^4"
+  }
+}
