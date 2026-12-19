@@ -117,7 +117,7 @@ for no needs and `conflict` for an invalid scan transition. Clear with
 fixed examples. No local safety, transcription or matching service runs.
 
 Live staff screens need a Cognito bearer token. Until a sign-in provider is
-integrated, enter an existing access token only on a trusted deployment using
+integrated, enter an existing Cognito ID token (not the access token) only on a trusted deployment using
 a trusted API base. The token stays in component memory and is cleared on exit.
 Use fictional tokens only with local Prism. For local verification, run
 `npx @stoplight/prism-cli mock ../contracts/openapi.yaml -p 4010` from web

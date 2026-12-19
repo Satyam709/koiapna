@@ -18,7 +18,7 @@ test('production worker caches only the shell and serves it offline without priv
   expect(manifest).toMatchObject({ start_url: '/', scope: '/', display: 'standalone' })
   expect(manifest.icons.map((i: { sizes: string }) => i.sizes)).toEqual(['192x192', '512x512'])
 
-  await page.getByLabel('Cognito access token').fill('only-in-memory')
+  await page.getByLabel('Cognito ID token').fill('only-in-memory')
   const response = page.waitForResponse(r => new URL(r.url()).pathname === '/tasks')
   await page.getByRole('button', { name: 'Continue' }).click()
   expect((await response).ok()).toBe(true)
@@ -38,7 +38,7 @@ test('production worker caches only the shell and serves it offline without priv
   await context.unrouteAll()
   await context.setOffline(true)
   await page.goto('/volunteer/tsk_02')
-  await expect(page.getByLabel('Cognito access token')).toBeVisible()
+  await expect(page.getByLabel('Cognito ID token')).toBeVisible()
   await expect(page.locator('article')).toHaveCount(0)
   expect(await page.evaluate(async () => {
     try { await fetch('/me'); return true } catch { return false }
