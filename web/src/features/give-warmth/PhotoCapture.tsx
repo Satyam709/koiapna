@@ -1,3 +1,4 @@
+import { Icon } from '../../ui/Kit'
 import { useEffect, useRef, useState, type ChangeEvent, type Dispatch } from 'react'
 import { IMAGE_CONTENT_TYPES } from '../../../../contracts/ts/constants'
 import type { components } from '../../../../contracts/ts/api'
@@ -119,11 +120,11 @@ export function PhotoCapture({ copy, state, dispatch }: Props) {
     <fieldset disabled={checking}>
       <div className="photo-actions">
         <label>
-          {labels.camera}
+          <Icon name="camera" />{labels.camera}
           <input type="file" aria-describedby="photo-formats" accept={formats} capture="environment" onChange={choose} />
         </label>
         <label>
-          {preview ? labels.replace : labels.gallery}
+          <Icon name="photo" />{preview ? labels.replace : labels.gallery}
           <input type="file" aria-describedby="photo-formats" accept={formats} onChange={choose} />
         </label>
         {selection.status !== 'empty' &&

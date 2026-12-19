@@ -103,17 +103,19 @@ function OfferForm({ copy, done }: { copy: Copy; done: (lot: Schema['FoodLot']) 
       <fieldset disabled={locked || request.busy}>
         <legend>{t.offer}</legend>
         {draft && <div role="status"><blockquote>{draft.transcript}</blockquote>{t.review}</div>}
-        <label>{t.dishes}<input required {...input('dishes')} /></label>
-        <label>{t.portions}<input type="number" min="1" required {...input('portions')} /></label>
-        <label>{t.diet}<select required {...input('veg')}>
-          <option value="">{t.select}</option><option value="yes">{t.yes}</option><option value="no">{t.no}</option>
-        </select></label>
-        <label>{t.storage}<select required {...input('storage')}>
-          <option value="">{t.select}</option>
-          {Object.entries(t.stores).map(([v, label]) => <option value={v} key={v}>{label}</option>)}
-        </select></label>
-        <label>{t.cooked}<input type="datetime-local" required {...input('cooked_at')} /></label>
-        <label>{t.pickup}<input type="datetime-local" {...input('pickup_by')} /></label>
+        <div className="offer-fields">
+          <label>{t.dishes}<input required {...input('dishes')} /></label>
+          <label>{t.portions}<input type="number" min="1" required {...input('portions')} /></label>
+          <label>{t.diet}<select required {...input('veg')}>
+            <option value="">{t.select}</option><option value="yes">{t.yes}</option><option value="no">{t.no}</option>
+          </select></label>
+          <label>{t.storage}<select required {...input('storage')}>
+            <option value="">{t.select}</option>
+            {Object.entries(t.stores).map(([v, label]) => <option value={v} key={v}>{label}</option>)}
+          </select></label>
+          <label>{t.cooked}<input type="datetime-local" required {...input('cooked_at')} /></label>
+          <label>{t.pickup}<input type="datetime-local" {...input('pickup_by')} /></label>
+        </div>
         <h2>{t.place}</h2>
         <LocateButton copy={copy} pickup key={[fields.lat, fields.lng, request.busy].join(':')}
           onPosition={({ lat, lng }) => edit({ lat: String(lat), lng: String(lng) })} />

@@ -1,3 +1,4 @@
+import { Icon } from '../../ui/Kit'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSubmission } from '../../lib/useSubmission'
 import { useLoad } from '../give-warmth/useLoad'
@@ -116,7 +117,7 @@ export function ScanPage({ copy, client, sites }: StaffProps) {
         change={id => { request.reset(); setSite(id) }} />
       <p id="scan-help">{t.permission}</p>
       {camera ? <Camera t={t} read={value => change(value, true)} stop={stop} /> :
-        <button type="button" ref={trigger} aria-describedby="scan-help" onClick={() => { change(''); open(true) }}>{t.camera}</button>}
+        <button type="button" ref={trigger} aria-describedby="scan-help" onClick={() => { change(''); open(true) }}><Icon name="camera" />{t.camera}</button>}
       <label>{t.code}<input autoComplete="off" autoCapitalize="characters" spellCheck={false}
         ref={input} aria-describedby={invalid ? 'code-error' : 'scan-help'} value={code} aria-invalid={invalid} onChange={e => change(e.target.value)} /></label>
       {invalid && <p id="code-error" role="alert">{t.invalidCode}</p>}

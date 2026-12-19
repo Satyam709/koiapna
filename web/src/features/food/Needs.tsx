@@ -1,3 +1,4 @@
+import { Notice, Toast } from '../../ui/Kit'
 import { useValidation } from '../../lib/useValidation'
 import { useState } from 'react'
 import type { Copy } from '../../lib/i18n'
@@ -101,17 +102,19 @@ export function Needs(props: StaffProps) {
   if (resource.status !== 'ready') return <><Failure copy={copy} request={{ error: resource.httpStatus ?? 0 }} /><button onClick={retry}>{copy.retry}</button></>
   const needs = resource.data.filter(n => (!kind || kind === n.type) && (!status || status === n.status))
   return <>
-    {saved && <p role="status">{t.saved} · {saved.need_id}</p>}
+    {saved && <Toast>{t.saved} · {saved.need_id}</Toast>}
     <button className="primary" onClick={() => edit('new')}>{t.add}</button>
-    <label>{t.type}<select value={kind} onChange={e => filter(e.target.value)}>
-      <option value="">{t.all}</option>
-      {Object.entries(t.kinds).map(([k,v]) => <option key={k} value={k}>{v}</option>)}
-    </select></label>
-    <label>{t.state}<select value={status} onChange={e => setStatus(e.target.value)}>
-      <option value="">{t.all}</option>
-      {Object.entries(t.states).map(([k,v]) => <option key={k} value={k}>{v}</option>)}
-    </select></label>
-    {!needs.length && <p role="status">{t.empty}</p>}
+    <div className="filter-bar">
+      <label>{t.type}<select value={kind} onChange={e => filter(e.target.value)}>
+        <option value="">{t.all}</option>
+        {Object.entries(t.kinds).map(([k,v]) => <option key={k} value={k}>{v}</option>)}
+      </select></label>
+      <label>{t.state}<select value={status} onChange={e => setStatus(e.target.value)}>
+        <option value="">{t.all}</option>
+        {Object.entries(t.states).map(([k,v]) => <option key={k} value={k}>{v}</option>)}
+      </select></label>
+    </div>
+    {!needs.length && <Notice>{t.empty}</Notice>}
     {needs.map(n => <article key={n.need_id} className="donation-card">
       <small>{n.need_id} · {t.states[n.status]}</small>
       <h2>{t.kinds[n.type]} · {sites.find(s => s.site_id === n.site_id)?.name ?? n.site_id}</h2>

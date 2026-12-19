@@ -1,3 +1,4 @@
+import { Icon } from '../../ui/Kit'
 import { useEffect, useRef, useState } from 'react'
 import { AUDIO_CONTENT_TYPES, MAX_UPLOAD_BYTES } from '../../../../contracts/ts/constants'
 import type { Copy } from '../../lib/i18n'
@@ -79,8 +80,8 @@ export function Voice({ copy, apply, lock }: {
     }
   }
 
-  return <div className="donation-card">
-    <h2>{t.voice}</h2>
+  return <div className="donation-card voice">
+    <h2><Icon name="mic" /> {t.voice}</h2>
     <p id="mic-help">{t.mic}</p>
     {active && <p role="status">{recording ? t.listening : t.permissionPending}</p>}
     <div className="photo-actions">

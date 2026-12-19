@@ -1,3 +1,4 @@
+import { Badge } from '../../ui/Kit'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { mockMode } from '../../lib/api'
@@ -129,7 +130,7 @@ export function StreetReport(props: Props) {
   const [report, setReport] = useState<Report>()
   const { copy } = props
   return <main className="donation street">
-    {mockMode && <small>{copy.report.demo}</small>}
+    {mockMode && <Badge>{copy.report.demo}</Badge>}
     {caseId ? <Followup key={caseId} id={caseId} copy={copy} /> : report
       ? <Result {...props} report={report} />
       : <ReportForm copy={copy} onSuccess={setReport} />}

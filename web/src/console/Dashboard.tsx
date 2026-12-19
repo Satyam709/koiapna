@@ -1,3 +1,4 @@
+import { Badge, Button, Icon, Panel, Notice, Field } from '../ui/Kit'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, NavLink, useParams } from 'react-router'
 import { mockMode } from '../lib/api'
@@ -29,19 +30,19 @@ function Activity({ copy, history }: { copy: Copy; history: Change[] }) {
   const finish = asUTC(to)
   const visible = events.filter(e => (!type || type === e.type) && (!begin || Date.parse(e.ts) >= Date.parse(begin)) &&
     (!finish || Date.parse(e.ts) <= Date.parse(finish)))
-  return <article className="panel">
+  return <Panel className="activity">
     <h2>{t.tabs.events}</h2><p>{mockMode ? t.examples : t.activity}</p>
     <div className="row">
       <label>{t.event}<select value={type} onChange={e => choose(e.target.value)}>
         <option value="">{copy.food.all}</option>
         {[...new Set(events.map(e => e.type))].sort().map(value => <option key={value}>{value}</option>)}
       </select></label>
-      <label>{t.from}<input type="datetime-local" value={from} onChange={e => start(e.target.value)} /></label>
-      <label>{t.to}<input type="datetime-local" value={to} onChange={e => end(e.target.value)} /></label>
+      <Field label={t.from} type="datetime-local" value={from} onChange={e => start(e.target.value)} />
+      <Field label={t.to} type="datetime-local" value={to} onChange={e => end(e.target.value)} />
     </div>
     {!visible.length && <p role="status">{copy.food.empty}</p>}
     <ol>{visible.map(e => <li key={e.event_id}>{displayTime(e.ts)} · {e.type} · {e.entity_id} · {e.event_id}</li>)}</ol>
-  </article>
+  </Panel>
 }
 
 function Operations({ copy, client, token }: { copy: Copy; client: Client; token: string }) {
@@ -50,13 +51,13 @@ function Operations({ copy, client, token }: { copy: Copy; client: Client; token
   const t = copy.desk
   const [revision, bump] = useState(0)
   return <>
-    <nav aria-label={t.title}>{Object.entries(t.tabs).map(([k,label]) =>
-      <NavLink key={k} end={k === 'overview'} to={k === 'overview' ? '/coordinator' : '/coordinator/' + k}>{label}</NavLink>)}</nav>
-    <div className="row">
+    <nav className="tabs" aria-label={t.title}>{Object.entries(t.tabs).map(([k,label]) =>
+      <NavLink key={k} end={k === 'overview'} to={k === 'overview' ? '/coordinator' : '/coordinator/' + k}><Icon name={k === 'cases' ? 'pin' : k === 'overview' ? 'grid' : k === 'tasks' ? 'list' : 'activity'} size={17} />{label}</NavLink>)}</nav>
+    <div className="row sync">
       {!denied && <span role="status">{t.connections[connection]}</span>}
       {state && !denied && <span>{t.snapshot} · {displayTime(state.generated_at)}</span>}
-      {state?.cold_night && !denied && <strong>{t.cold}</strong>}
-      <button aria-live="polite" disabled={busy} onClick={() => { void refresh(); bump(n => n + 1) }}>{busy ? copy.food.loading : t.refresh}</button>
+      {state?.cold_night && !denied && <Badge>{t.cold}</Badge>}
+      <Button icon="refresh" aria-live="polite" disabled={busy} onClick={() => { void refresh(); bump(n => n + 1) }}>{busy ? copy.food.loading : t.refresh}</Button>
     </div>
     {error !== undefined && <p role="alert">{denied ? t.denied : copy.food.failed}</p>}
     {!denied && state && <>
@@ -79,7 +80,7 @@ function Operations({ copy, client, token }: { copy: Copy; client: Client; token
 function Gate({ copy, token }: { copy: Copy; token: string }) {
   const client = useMemo(() => coordinatorApi(token), [token])
   const { resource, retry } = useLoad(client.me)
-  if (resource.status === 'loading') return <p role="status">{copy.food.loading}</p>
+  if (resource.status === 'loading') return <Notice>{copy.food.loading}</Notice>
   if (resource.status !== 'ready') return <>
     <p role="alert">{[401,403].includes(resource.httpStatus ?? 0) ? copy.desk.denied : copy.food.failed}</p>
     <button onClick={retry}>{copy.retry}</button>
@@ -90,9 +91,12 @@ function Gate({ copy, token }: { copy: Copy; token: string }) {
 
 export default function Dashboard({ copy }: { copy: Copy }) {
   return <main className="desk">
-    <div className="row"><Link to="/">{copy.home}</Link><Link to="/replay">{copy.desk.replay}</Link>
-      {mockMode && <small>{copy.mock}</small>}</div>
-    <h1>{copy.desk.title}</h1>
+    <div className="row desk-title">
+      <Link to="/">{copy.home}</Link>
+      <h1>{copy.desk.title}</h1>
+      {mockMode && <Badge>{copy.mock}</Badge>}
+      <Link className="donate-link" to="/replay"><Icon name="activity" size={17} />{copy.desk.replay}</Link>
+    </div>
     <StaffAccess copy={copy}>{token => <Gate copy={copy} token={token} />}</StaffAccess>
   </main>
 }
