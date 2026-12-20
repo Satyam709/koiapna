@@ -1,0 +1,250 @@
+[
+  {
+    "need_id": "ned_01",
+    "org_id": null,
+    "type": "items",
+    "site_id": "sit_shelter_01",
+    "case_id": null,
+    "lat": 28.655836,
+    "lng": 77.238701,
+    "items": [
+      {
+        "item_type": "blanket",
+        "size": "adult",
+        "qty": 40,
+        "fulfilled": 0
+      }
+    ],
+    "meals": null,
+    "meals_fulfilled": 0,
+    "deadline": "2026-12-20T15:30:00Z",
+    "urgency": 3,
+    "status": "open",
+    "note": null,
+    "created_at": "2026-12-20T12:30:00Z",
+    "updated_at": "2026-12-20T12:30:00Z"
+  },
+  {
+    "need_id": "ned_02",
+    "org_id": null,
+    "type": "items",
+    "site_id": "sit_shelter_02",
+    "case_id": null,
+    "lat": 28.660938,
+    "lng": 77.227734,
+    "items": [
+      {
+        "item_type": "blanket",
+        "size": "adult",
+        "qty": 25,
+        "fulfilled": 0
+      },
+      {
+        "item_type": "cap_socks",
+        "size": "child",
+        "qty": 10,
+        "fulfilled": 0
+      }
+    ],
+    "meals": null,
+    "meals_fulfilled": 0,
+    "deadline": "2026-12-20T15:30:00Z",
+    "urgency": 2,
+    "status": "open",
+    "note": null,
+    "created_at": "2026-12-20T12:30:00Z",
+    "updated_at": "2026-12-20T12:30:00Z"
+  },
+  {
+    "need_id": "ned_03",
+    "org_id": null,
+    "type": "items",
+    "site_id": "sit_shelter_03",
+    "case_id": null,
+    "lat": 28.590286,
+    "lng": 77.245928,
+    "items": [
+      {
+        "item_type": "jacket",
+        "size": "child",
+        "qty": 15,
+        "fulfilled": 0
+      }
+    ],
+    "meals": null,
+    "meals_fulfilled": 0,
+    "deadline": "2026-12-20T15:30:00Z",
+    "urgency": 3,
+    "status": "open",
+    "note": null,
+    "created_at": "2026-12-20T12:30:00Z",
+    "updated_at": "2026-12-20T12:30:00Z"
+  },
+  {
+    "need_id": "ned_04",
+    "org_id": null,
+    "type": "items",
+    "site_id": "sit_shelter_04",
+    "case_id": null,
+    "lat": 28.669105,
+    "lng": 77.174998,
+    "items": [
+      {
+        "item_type": "blanket",
+        "size": "adult",
+        "qty": 30,
+        "fulfilled": 0
+      }
+    ],
+    "meals": null,
+    "meals_fulfilled": 0,
+    "deadline": "2026-12-20T15:30:00Z",
+    "urgency": 2,
+    "status": "open",
+    "note": null,
+    "created_at": "2026-12-20T12:30:00Z",
+    "updated_at": "2026-12-20T12:30:00Z"
+  },
+  {
+    "need_id": "ned_05",
+    "org_id": null,
+    "type": "items",
+    "site_id": "sit_shelter_05",
+    "case_id": null,
+    "lat": 28.64928,
+    "lng": 77.209959,
+    "items": [
+      {
+        "item_type": "sweater",
+        "size": "adult",
+        "qty": 20,
+        "fulfilled": 0
+      }
+    ],
+    "meals": null,
+    "meals_fulfilled": 0,
+    "deadline": "2026-12-20T15:30:00Z",
+    "urgency": 1,
+    "status": "open",
+    "note": null,
+    "created_at": "2026-12-20T12:30:00Z",
+    "updated_at": "2026-12-20T12:30:00Z"
+  },
+  {
+    "need_id": "ned_06",
+    "org_id": null,
+    "type": "items",
+    "site_id": "sit_shelter_06",
+    "case_id": null,
+    "lat": 28.651651,
+    "lng": 77.184685,
+    "items": [
+      {
+        "item_type": "blanket",
+        "size": "child",
+        "qty": 10,
+        "fulfilled": 0
+      },
+      {
+        "item_type": "jacket",
+        "size": "child",
+        "qty": 8,
+        "fulfilled": 0
+      }
+    ],
+    "meals": null,
+    "meals_fulfilled": 0,
+    "deadline": "2026-12-20T15:30:00Z",
+    "urgency": 2,
+    "status": "open",
+    "note": null,
+    "created_at": "2026-12-20T12:30:00Z",
+    "updated_at": "2026-12-20T12:30:00Z"
+  },
+  {
+    "need_id": "ned_07",
+    "org_id": null,
+    "type": "items",
+    "site_id": "sit_shelter_07",
+    "case_id": null,
+    "lat": 28.665286,
+    "lng": 77.221995,
+    "items": [
+      {
+        "item_type": "blanket",
+        "size": "adult",
+        "qty": 20,
+        "fulfilled": 0
+      }
+    ],
+    "meals": null,
+    "meals_fulfilled": 0,
+    "deadline": "2026-12-20T15:30:00Z",
+    "urgency": 3,
+    "status": "open",
+    "note": null,
+    "created_at": "2026-12-20T12:30:00Z",
+    "updated_at": "2026-12-20T12:30:00Z"
+  },
+  {
+    "need_id": "ned_08",
+    "org_id": null,
+    "type": "items",
+    "site_id": "sit_shelter_08",
+    "case_id": null,
+    "lat": 28.580212,
+    "lng": 77.26398,
+    "items": [
+      {
+        "item_type": "cap_socks",
+        "size": "child",
+        "qty": 15,
+        "fulfilled": 0
+      }
+    ],
+    "meals": null,
+    "meals_fulfilled": 0,
+    "deadline": "2026-12-20T15:30:00Z",
+    "urgency": 1,
+    "status": "open",
+    "note": null,
+    "created_at": "2026-12-20T12:30:00Z",
+    "updated_at": "2026-12-20T12:30:00Z"
+  },
+  {
+    "need_id": "ned_09",
+    "org_id": null,
+    "type": "meals",
+    "site_id": "sit_shelter_09",
+    "case_id": null,
+    "lat": 28.543137,
+    "lng": 77.260066,
+    "items": null,
+    "meals": 100,
+    "meals_fulfilled": 0,
+    "deadline": "2026-12-20T16:00:00Z",
+    "urgency": 2,
+    "status": "open",
+    "note": null,
+    "created_at": "2026-12-20T12:30:00Z",
+    "updated_at": "2026-12-20T12:30:00Z"
+  },
+  {
+    "need_id": "ned_10",
+    "org_id": null,
+    "type": "meals",
+    "site_id": "sit_shelter_10",
+    "case_id": null,
+    "lat": 28.585816,
+    "lng": 77.255304,
+    "items": null,
+    "meals": 60,
+    "meals_fulfilled": 0,
+    "deadline": "2026-12-20T16:00:00Z",
+    "urgency": 2,
+    "status": "open",
+    "note": null,
+    "created_at": "2026-12-20T12:30:00Z",
+    "updated_at": "2026-12-20T12:30:00Z"
+  }
+]
