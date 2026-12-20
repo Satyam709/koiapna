@@ -11,7 +11,7 @@ The shelter names, codes, types, capacities and occupancy figures in `dusib_snap
 
 ## Everything else is fictional
 
-The orgs (`org_01`–`org_03`), their Darpan and FSSAI ids (`DEMO-…`), the vans (`vol_01`–`vol_06`), the collection points (`sit_cp_01`–`sit_cp_04`, placed at neighbourhood centres) and the needs (`ned_01`–`ned_12`) are made up for the demo. None of them names or represents a real NGO.
+The orgs (`org_01`–`org_03`), their Darpan and FSSAI ids (`DEMO-…`), the vans (`vol_01`–`vol_06`), the collection points (`sit_cp_01`–`sit_cp_04`, placed at neighbourhood centres) and the needs (`ned_01`–`ned_10`) are made up for the demo. None of them names or represents a real NGO.
 
 ## How to take the snapshot (OPS-2 steps)
 

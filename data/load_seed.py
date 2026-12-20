@@ -3,9 +3,8 @@
 Table names come from env vars set from the garmahat-shared stack outputs (OPS-1):
 TABLE_ORGS, TABLE_SITES, TABLE_STOCK, TABLE_VOLUNTEERS, TABLE_NEEDS.
 
-shortcut: writes each model as one item with its fields as attributes, which assumes the
-tables are keyed on the model's id field (stock on site_id + item_type#size). If OPS-1 chose a
-single-table design, change `_item` here only.
+Each record is one item with its fields as attributes. Stock also needs its derived sort key,
+`line` = "<item_type>#<size>" (contracts/README.md, "Storage").
 """
 
 from __future__ import annotations
@@ -30,7 +29,7 @@ TABLES = {
 
 def _item(name: str, row: dict[str, Any]) -> dict[str, Any]:
     if name == "stock":
-        row = {**row, "sku": f"{row['item_type']}#{row['size']}"}
+        row = {**row, "line": f"{row['item_type']}#{row['size']}"}
     return {k: v for k, v in row.items() if v is not None}  # DynamoDB rejects empty index keys
 
 

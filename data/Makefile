@@ -8,7 +8,7 @@ NIGHT ?= $(shell $(PY) -c "import datetime as d; print(d.datetime.now(d.timezone
 .PHONY: install test lint seed build geocode
 
 install:
-	$(PY) -m pip install -q pytest ruff mypy boto3
+	$(PY) -m pip install -q pytest ruff mypy boto3 "moto[dynamodb]" pyyaml
 
 test: install lint  ## what CI runs
 	$(PY) -m pytest -q tests
