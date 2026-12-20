@@ -43,7 +43,8 @@ check-env:
 	if [ -n "$$missing" ]; then echo "Fill these in .env:$$missing"; exit 1; fi
 	@aws sts get-caller-identity --query Arn --output text || (echo "No AWS credentials: run aws login, or fill the keys in .env" && exit 1)
 
-# Evals and test-live call the AI from this machine: with a GEMINI_API_KEY or OPENROUTER_API_KEY in .env they need no AWS.
+# Evals and test-live call the AI from this machine: with a GEMINI_API_KEY or OPENROUTER_API_KEY in .env they need no AWS,
+# except eval-triage, which always re-checks the blur with Rekognition.
 check-ai:
 	@test -f .env || (echo "No .env: cp .env.example .env in services/ai-vision and fill it in" && exit 1)
 	@if [ "$$AI_PROVIDER" = "gemini" ] && [ -n "$$GEMINI_API_KEY" ]; then echo "Gemini: using GEMINI_API_KEY from .env"; \
