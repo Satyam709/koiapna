@@ -40,7 +40,7 @@ Resources:
         {
           "start": "-PT12H",
           "widgets": [
-            {"type": "text", "x": 0, "y": 0, "width": 24, "height": 2, "properties": {"markdown": "# Garmahat: tonight (${Stage})\nInvariants must all stay at **0**: double claims, expired food delivered, stock ledger imbalances. Totals cover the dashboard's time range."}},
+            {"type": "text", "x": 0, "y": 0, "width": 24, "height": 2, "properties": {"markdown": "# KoiApna: tonight (${Stage})\nInvariants must all stay at **0**: double claims, expired food delivered, stock ledger imbalances. Totals cover the dashboard's time range."}},
             {"type": "metric", "x": 0, "y": 2, "width": 8, "height": 5, "properties": {"title": "Invariants (all must be 0)", "view": "singleValue", "region": "${AWS::Region}", "stat": "Sum", "period": 300, "setPeriodToTimeRange": true,
               "metrics": [["${Namespace}", "DoubleClaims", "Stage", "${Stage}", {"id": "dc", "visible": false}], [{"expression": "FILL(dc, 0)", "id": "dc0", "label": "Double claims"}], ["${Namespace}", "ExpiredFoodDelivered", "Stage", "${Stage}", {"id": "ef", "visible": false}], [{"expression": "FILL(ef, 0)", "id": "ef0", "label": "Expired food delivered"}], ["${Namespace}", "LedgerImbalance", "Stage", "${Stage}", {"id": "li", "visible": false}], [{"expression": "FILL(li, 0)", "id": "li0", "label": "Ledger imbalances"}]]}},
             {"type": "metric", "x": 8, "y": 2, "width": 16, "height": 5, "properties": {"title": "Warmth delivered", "view": "singleValue", "region": "${AWS::Region}", "stat": "Sum", "period": 300, "setPeriodToTimeRange": true,
