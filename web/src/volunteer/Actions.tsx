@@ -1,3 +1,4 @@
+import { unsafeMeal } from './foodSafety'
 import { Icon } from '../ui/Kit'
 import { useEffect, useRef, useState } from 'react'
 import { IMAGE_CONTENT_TYPES } from '../../../contracts/ts/constants'
@@ -102,7 +103,7 @@ function DeliveryForm({ copy, client, task, queue }: Context) {
   const blocked = !!file || !!error || processing || upload.busy
   return <form noValidate onSubmit={e => {
     e.preventDefault()
-    if (blocked || queue.busy) return
+    if (blocked || queue.busy || unsafeMeal(task, true, Date.now())) return
     if (outreach ? !outcome : !qty || !Number.isSafeInteger(+qty) || +qty < 0) {
       setInvalid(true)
       e.currentTarget.querySelector<HTMLElement>('select:invalid,input:invalid')?.focus()

@@ -1,3 +1,4 @@
+import tooLate from '../../../contracts/fixtures/error_too_late.json'
 import { expect, it, beforeAll, afterAll, afterEach, beforeEach, vi } from 'vitest'
 import { setupServer } from 'msw/node'
 import { http, HttpResponse } from 'msw'
@@ -196,4 +197,15 @@ it('persists only allowed delivery fields even when the object has extra propert
   const [row] = await q.read()
   expect(row?.detail).toStrictEqual(delivery)
   expect(Object.keys(row!).sort()).toEqual(['action', 'detail', 'key', 'task', 'time', 'version'])
+})
+
+it('distinguishes an unsafe delivery from a refused pickup and keeps the queued key', async () => {
+  for (const action of ['pickup', 'deliver'] as const) {
+    server.use(http.post(origin + '/tasks/:id/' + action, () => HttpResponse.json(tooLate, { status: 422 })))
+    const pending = queue()
+    await pending.enqueue({ ...task, status: action === 'pickup' ? 'claimed' : 'picked' }, action)
+    const before = await pending.read()
+    expect((await pending.flush(signal, () => {})).failure).toBe(action === 'pickup' ? 'invalid' : 'unsafe')
+    expect(await pending.read()).toEqual(before)
+  }
 })

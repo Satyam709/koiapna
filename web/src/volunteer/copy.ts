@@ -2,6 +2,7 @@ import { CLAIM_WAIT_SECONDS } from '../../../contracts/ts/constants'
 
 export const volunteerCopy = {
   en: {
+    unsafe: "Food is no longer safe, don't deliver",
     title: 'Volunteer tasks', list: 'All my tasks', available: 'Offered to me', mine: 'Assigned to me',
     kind: 'Category', kinds: { items: 'Warm items', meals: 'Meals', outreach: 'Outreach', pickup_batch: 'Pickup batch' },
     states: { offered: 'Offered', claimed: 'Claimed', picked: 'Picked up', delivered: 'Delivered', expired: 'Expired', escalated: 'Escalated', cancelled: 'Cancelled' },
@@ -26,6 +27,7 @@ export const volunteerCopy = {
     private: 'Use the stops below for navigation. Keep addresses private.', unavailable: 'This task is no longer assigned or offered to you.',
   },
   hi: {
+    unsafe: 'खाना अब सुरक्षित नहीं है, इसे न पहुँचाएँ',
     title: 'स्वयंसेवक के काम', list: 'मेरे सभी काम', available: 'मुझे मिले प्रस्ताव', mine: 'मुझे सौंपे गए',
     kind: 'श्रेणी', kinds: { items: 'गर्म सामान', meals: 'भोजन', outreach: 'मैदानी सहायता', pickup_batch: 'संग्रह समूह' },
     states: { offered: 'प्रस्तावित', claimed: 'स्वीकार किया', picked: 'ले लिया', delivered: 'पहुँचा दिया', expired: 'समय बीता', escalated: 'समन्वयक को भेजा', cancelled: 'रद्द' },

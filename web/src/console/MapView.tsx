@@ -1,3 +1,4 @@
+import { settings } from './settings'
 import { layoutMarkers } from './markerLayout'
 import { Panel, Button } from '../ui/Kit'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -8,9 +9,8 @@ import type { Copy } from '../lib/i18n'
 import type { Snapshot } from './api'
 import { locations, validLocation, type Layer, type Point } from './locations'
 
-const styleUrl = URL.parse(import.meta.env.VITE_LOCATION_STYLE_URL || '')
-const key = import.meta.env.VITE_LOCATION_BROWSER_KEY
-const configured = styleUrl?.protocol === 'https:' && /^maps\.geo\.[a-z0-9-]+\.amazonaws\.com$/.test(styleUrl.hostname) && !!key
+const styleUrl = settings.map && new URL(settings.map.style)
+const configured = !!styleUrl
 
 function Canvas({ points, selected, select, copy }: {
   points: Point[]; selected: string; select: (id: string) => void; copy: Copy
@@ -45,7 +45,7 @@ function Canvas({ points, selected, select, copy }: {
         transformRequest(url) {
           const target = URL.parse(url)
           if (!mockMode && target && target.origin === styleUrl?.origin) {
-            target.searchParams.set('key', key)
+            target.searchParams.set('key', settings.map!.key)
             return { url: target.href }
           }
           return { url }
