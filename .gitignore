@@ -34,3 +34,9 @@ samconfig.local.toml
 build/
 .sam-src/
 .sam-agent/
+
+# Team voice recordings for the AI-4 eval: kept out of git (personal voices)
+services/ai/eval/golden/voice/*.m4a
+services/ai/eval/golden/voice/*.ogg
+services/ai/eval/golden/voice/*.mp3
+services/ai/eval/golden/voice/*.wav
