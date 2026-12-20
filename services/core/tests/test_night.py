@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import io
+import json
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
@@ -14,7 +15,7 @@ from garmahat_contracts.enums import CaseStatus, FollowupAnswer, NeedStatus, Out
 from garmahat_contracts.events import CasePayload, Event, EventType, TaskPayload
 from garmahat_contracts.models import Case, FoodLot, Need, NightMetrics, Task
 
-from garmahat_core import clock, metrics, notify, schedulers
+from garmahat_core import clock, deps, metrics, notify, schedulers
 from garmahat_core.ai_client import FakeAiClient
 from garmahat_core.db import Repo
 
@@ -220,6 +221,27 @@ def test_stale_need_alert_fires_as_it_crosses_3_hours(repo: Repo, monkeypatch: p
     assert schedulers.stale_needs(repo, need.updated_at + timedelta(hours=3, minutes=2)) == [need.need_id]
     assert schedulers.stale_needs(repo, need.updated_at + timedelta(hours=3, minutes=8)) == []
     assert need.need_id in alerts[0]
+
+
+# --------------------------------------------------------------------------- double claims
+def _emitted(out: str, name: str) -> list[float]:
+    return [line[name] for line in map(json.loads, out.splitlines()) if name in line]
+
+
+def test_each_double_claim_is_sent_to_cloudwatch_once(repo: Repo, capsys: pytest.CaptureFixture[str]) -> None:
+    first = next(e for e in night_events() if e.type is EventType.TASK_CLAIMED)
+    second = first.model_copy(update={"event_id": clock.new_event_id(), "ts": first.ts + timedelta(minutes=1)})
+    repo.append_event(first)
+    repo.append_event(second)
+    assert schedulers.double_claims(repo, first.ts + timedelta(minutes=2)) == 1
+    assert schedulers.double_claims(repo, first.ts + timedelta(minutes=7)) == 0  # not twice: the dashboard sums
+    assert _emitted(capsys.readouterr().out, "DoubleClaims") == [1, 0]
+
+
+def test_night_watch_reports_zero_double_claims(repo: Repo, now: Clock, capsys: pytest.CaptureFixture[str]) -> None:
+    deps.override(deps.Deps(repo=repo, ai=FakeAiClient()))
+    schedulers.night_watch_handler({}, None)
+    assert _emitted(capsys.readouterr().out, "DoubleClaims") == [0]
 
 
 # --------------------------------------------------------------------------- morning report

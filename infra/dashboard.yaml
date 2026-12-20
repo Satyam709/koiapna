@@ -9,6 +9,7 @@ Description: >
 # garmahat_contracts/events.py METRIC_NAMES (CORE-8, emitted as EMF by garmahat_core/telemetry.py).
 # Every metric is emitted once per event (a count, or the portions/blankets of one delivery), so
 # totals are Sum over the time range; MinutesToHelp is one value per delivery, shown as its median.
+# Two invariant metrics are sent only when something breaks, so FILL shows a 0 when there is no data.
 
 Parameters:
   Namespace:
@@ -41,7 +42,7 @@ Resources:
           "widgets": [
             {"type": "text", "x": 0, "y": 0, "width": 24, "height": 2, "properties": {"markdown": "# Garmahat: tonight (${Stage})\nInvariants must all stay at **0**: double claims, expired food delivered, stock ledger imbalances. Totals cover the dashboard's time range."}},
             {"type": "metric", "x": 0, "y": 2, "width": 8, "height": 5, "properties": {"title": "Invariants (all must be 0)", "view": "singleValue", "region": "${AWS::Region}", "stat": "Sum", "period": 300, "setPeriodToTimeRange": true,
-              "metrics": [["${Namespace}", "DoubleClaims", "Stage", "${Stage}", {"label": "Double claims"}], ["${Namespace}", "ExpiredFoodDelivered", "Stage", "${Stage}", {"label": "Expired food delivered"}], ["${Namespace}", "LedgerImbalance", "Stage", "${Stage}", {"label": "Ledger imbalances"}]]}},
+              "metrics": [["${Namespace}", "DoubleClaims", "Stage", "${Stage}", {"id": "dc", "visible": false}], [{"expression": "FILL(dc, 0)", "id": "dc0", "label": "Double claims"}], ["${Namespace}", "ExpiredFoodDelivered", "Stage", "${Stage}", {"id": "ef", "visible": false}], [{"expression": "FILL(ef, 0)", "id": "ef0", "label": "Expired food delivered"}], ["${Namespace}", "LedgerImbalance", "Stage", "${Stage}", {"id": "li", "visible": false}], [{"expression": "FILL(li, 0)", "id": "li0", "label": "Ledger imbalances"}]]}},
             {"type": "metric", "x": 8, "y": 2, "width": 16, "height": 5, "properties": {"title": "Warmth delivered", "view": "singleValue", "region": "${AWS::Region}", "stat": "Sum", "period": 300, "setPeriodToTimeRange": true,
               "metrics": [["${Namespace}", "BlanketsDelivered", "Stage", "${Stage}", {"label": "Blankets delivered"}], ["${Namespace}", "MealsRescued", "Stage", "${Stage}", {"label": "Meals rescued"}], ["${Namespace}", "MealsExpired", "Stage", "${Stage}", {"label": "Meals expired"}], ["${Namespace}", "MinutesToHelp", "Stage", "${Stage}", {"label": "Median minutes to help", "stat": "p50"}]]}},
             {"type": "metric", "x": 0, "y": 7, "width": 12, "height": 5, "properties": {"title": "Outreach", "view": "singleValue", "region": "${AWS::Region}", "stat": "Sum", "period": 300, "setPeriodToTimeRange": true,
