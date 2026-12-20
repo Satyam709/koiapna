@@ -2,12 +2,12 @@
 
 ## Shelter data: DUSIB
 
-The shelter names, codes, types, capacities and occupancy figures in `dusib_snapshot_*.csv` and `seed/sites.json` come from the **Delhi Urban Shelter Improvement Board (DUSIB) public night-shelter occupancy report** ([delhishelterboard.in/occupancy-report](https://www.delhishelterboard.in/occupancy-report/)).
+The shelter names, codes, types and capacities in `dusib_snapshot_*.csv` and `seed/sites.json` come from the **Delhi Urban Shelter Improvement Board (DUSIB) public District wise Night Shelters List** ([delhishelterboard.in](https://www.delhishelterboard.in/)). That list has no occupancy figures, so none are shown.
 
 - It is a **one-time snapshot** taken on the date in the file name. It is not live data.
 - Garmahat is **not affiliated with DUSIB** and does not use its branding.
 - **Every contact field was removed.** No phone numbers, emails or agency contact names are stored, and the team never contacts the listed numbers.
-- The coordinates are ours. DUSIB publishes none, so we geocoded each shelter with Amazon Location (`geocode.py`) and checked every pin by hand (table below).
+- The coordinates are ours. DUSIB publishes none, so we geocoded each shelter with Amazon Location (`geocode.py`). Each pin still has to be checked by hand before a demo build (table below).
 
 ## Everything else is fictional
 
