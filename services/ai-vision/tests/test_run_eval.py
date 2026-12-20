@@ -9,7 +9,6 @@ from typing import Any
 import pytest
 from garmahat_contracts.models import ItemFacts, TriageFacts
 
-from garmahat_vision import blur
 from tests.conftest import ITEM_GOOD, PERSON_AT_RISK, photo, stubbed
 
 
@@ -68,7 +67,7 @@ def test_triage_eval_flags_visible_face_and_low_scored_child(
     run_eval = _load()
     folder = _golden(tmp_path, "file,faces,child", ["a.jpg,1,0", "b.jpg,1,1"])
     client, stub = stubbed("rekognition")
-    monkeypatch.setattr(blur, "_client", client)
+    monkeypatch.setattr(run_eval.boto3, "client", lambda *a, **k: client)  # the independent re-check
     monkeypatch.setattr(run_eval, "blur_faces", lambda raw: (photo(), 1))
     # Re-detection still finds a face in a.jpg: the eval must fail it.
     stub.add_response("detect_faces", {"FaceDetails": [{"Confidence": 97.0}]})

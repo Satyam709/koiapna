@@ -1,0 +1,99 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Garmahat AI-7 coordinator assistant (Venkatesh): garmahat-ai-agent behind POST /agent/ask.
+  Its own stack because Strands and its SDKs are large; the language Lambdas stay small.
+  Read-only: it calls GET /map/state and GET /metrics/night on core with the caller's own token.
+
+Parameters:
+  Stage:
+    Type: String
+    Default: dev
+  CoreApiUrl:
+    Type: String
+    Description: core REST API base, e.g. https://<id>.execute-api.ap-southeast-2.amazonaws.com/dev
+  AiMode:
+    Type: String
+    Default: live
+    AllowedValues: [live, cache]
+    Description: cache = never call a model (demo stage, #13); answers come straight from the read tools
+  AiProvider:
+    Type: String
+    Default: openrouter
+    AllowedValues: [openrouter, bedrock, rules]
+  OpenRouterKeyParam:
+    Type: String
+    Default: /garmahat/openrouter_api_key
+    Description: SSM SecureString with the OpenRouter key (created outside git)
+  OpenRouterModels:
+    Type: String
+    Default: mistralai/mistral-5-nano,google/gemini-3.5-flash-lite
+    Description: models tried in order (comma-separated); each was checked for tool calls
+
+Resources:
+  AgentApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: !Ref Stage
+      CorsConfiguration:
+        AllowOrigins: ["*"]  # bearer tokens, no cookies
+        AllowMethods: [POST, OPTIONS]
+        AllowHeaders: [authorization, content-type]
+      Auth:
+        DefaultAuthorizer: Cognito
+        Authorizers:
+          Cognito:
+            IdentitySource: $request.header.Authorization
+            JwtConfiguration:
+              issuer: !Sub
+                - https://cognito-idp.${AWS::Region}.amazonaws.com/${PoolId}
+                - PoolId: !ImportValue { "Fn::Sub": "garmahat-${Stage}-UserPoolId" }
+              audience:
+                - !ImportValue { "Fn::Sub": "garmahat-${Stage}-WebClientId" }
+
+  AgentFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub garmahat-ai-agent-${Stage}
+      Runtime: python3.12
+      Architectures: [x86_64]
+      CodeUri: .
+      Handler: garmahat_ai.handlers.agent.handler
+      MemorySize: 1024
+      Timeout: 29  # HTTP API waits 30 s at most
+      Tracing: Active
+      Environment:
+        Variables:
+          STAGE: !Ref Stage
+          CORE_API_BASE: !Ref CoreApiUrl
+          AI_MODE: !Ref AiMode
+          AI_PROVIDER: !Ref AiProvider
+          OPENROUTER_API_KEY_PARAM: !Ref OpenRouterKeyParam
+          OPENROUTER_MODELS: !Ref OpenRouterModels
+          POWERTOOLS_SERVICE_NAME: garmahat-ai-agent
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action: [ssm:GetParameter]
+              Resource: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${OpenRouterKeyParam}
+            - Effect: Allow
+              Action: [kms:Decrypt]
+              Resource: "*"
+              Condition:
+                StringEquals:
+                  kms:ViaService: !Sub ssm.${AWS::Region}.amazonaws.com
+            - Effect: Allow
+              Action: [bedrock:InvokeModel, bedrock:InvokeModelWithResponseStream, bedrock:Converse, bedrock:ConverseStream]
+              Resource: !Sub arn:aws:bedrock:${AWS::Region}::foundation-model/amazon.nova-*
+      Events:
+        Ask:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref AgentApi
+            Method: POST
+            Path: /agent/ask
+
+Outputs:
+  AgentFunction: { Value: !Ref AgentFunction }
+  AgentAskUrl:
+    Value: !Sub https://${AgentApi}.execute-api.${AWS::Region}.amazonaws.com/${Stage}/agent/ask

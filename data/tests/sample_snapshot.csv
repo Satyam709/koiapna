@@ -1,0 +1,11 @@
+dusib_code,name,shelter_type,capacity,last_night_occupancy,snapshot_at_ist,lat,lng,pin_checked_m
+SAMPLE-01,SAMPLE shelter 01 (test only),Men,100,20,2026-12-17T22:00:00,28.6500,77.2300,40
+SAMPLE-02,SAMPLE shelter 02 (test only),Women,50,12,2026-12-17T22:00:00,28.6400,77.2200,25
+SAMPLE-03,SAMPLE shelter 03 (test only),Family,80,30,2026-12-17T22:00:00,28.6300,77.2100,60
+SAMPLE-04,SAMPLE shelter 04 (test only),General,120,15,2026-12-17T22:00:00,28.6200,77.2000,10
+SAMPLE-05,SAMPLE shelter 05 (test only),Men,60,40,2026-12-17T22:00:00,28.6100,77.1900,90
+SAMPLE-06,SAMPLE shelter 06 (test only),Women,40,5,2026-12-17T22:00:00,28.6000,77.1800,15
+SAMPLE-07,SAMPLE shelter 07 (test only),Men,200,48,2026-12-17T22:00:00,28.5900,77.1700,120
+SAMPLE-08,SAMPLE shelter 08 (test only),Family,70,22,2026-12-17T22:00:00,28.5800,77.1600,35
+SAMPLE-09,SAMPLE shelter 09 (test only),General,90,9,2026-12-17T22:00:00,28.5700,77.1500,70
+SAMPLE-10,SAMPLE shelter 10 (test only),Men,150,61,2026-12-17T22:00:00,28.5600,77.1400,250
