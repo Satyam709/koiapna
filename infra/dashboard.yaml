@@ -1,0 +1,107 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  OPS-5 (Aditya): CloudWatch dashboard `garmahat-night-<stage>` with the night's numbers, the invariants
+  and Lambda health, plus alarms on the invariants. Deploy:
+  make deploy-dashboard STAGE=dev   (stack garmahat-dashboard-<stage>)
+
+# Metric names, namespace and the Stage dimension are the shared contract:
+# garmahat_contracts/events.py METRIC_NAMES (CORE-8, emitted as EMF by garmahat_core/telemetry.py).
+# Every metric is emitted once per event (a count, or the portions/blankets of one delivery), so
+# totals are Sum over the time range; MinutesToHelp is one value per delivery, shown as its median.
+
+Parameters:
+  Namespace:
+    Type: String
+    Default: Garmahat
+  Stage:
+    Type: String
+    Default: dev
+    Description: Value of the Stage dimension the core functions emit with.
+  FunctionPrefix:
+    Type: String
+    Default: garmahat
+    Description: Lambda health tiles cover every function whose name contains this.
+  AlarmTopicArn:
+    Type: String
+    Default: ""
+    Description: Optional SNS topic for invariant alarms (team phones only).
+
+Conditions:
+  HasTopic: !Not [!Equals [!Ref AlarmTopicArn, ""]]
+
+Resources:
+  NightDashboard:
+    Type: AWS::CloudWatch::Dashboard
+    Properties:
+      DashboardName: !Sub garmahat-night-${Stage}
+      DashboardBody: !Sub |
+        {
+          "start": "-PT12H",
+          "widgets": [
+            {"type": "text", "x": 0, "y": 0, "width": 24, "height": 2, "properties": {"markdown": "# Garmahat: tonight (${Stage})\nInvariants must all stay at **0**: double claims, expired food delivered, stock ledger imbalances. Totals cover the dashboard's time range."}},
+            {"type": "metric", "x": 0, "y": 2, "width": 8, "height": 5, "properties": {"title": "Invariants (all must be 0)", "view": "singleValue", "region": "${AWS::Region}", "stat": "Sum", "period": 300, "setPeriodToTimeRange": true,
+              "metrics": [["${Namespace}", "DoubleClaims", "Stage", "${Stage}", {"label": "Double claims"}], ["${Namespace}", "ExpiredFoodDelivered", "Stage", "${Stage}", {"label": "Expired food delivered"}], ["${Namespace}", "LedgerImbalance", "Stage", "${Stage}", {"label": "Ledger imbalances"}]]}},
+            {"type": "metric", "x": 8, "y": 2, "width": 16, "height": 5, "properties": {"title": "Warmth delivered", "view": "singleValue", "region": "${AWS::Region}", "stat": "Sum", "period": 300, "setPeriodToTimeRange": true,
+              "metrics": [["${Namespace}", "BlanketsDelivered", "Stage", "${Stage}", {"label": "Blankets delivered"}], ["${Namespace}", "MealsRescued", "Stage", "${Stage}", {"label": "Meals rescued"}], ["${Namespace}", "MealsExpired", "Stage", "${Stage}", {"label": "Meals expired"}], ["${Namespace}", "MinutesToHelp", "Stage", "${Stage}", {"label": "Median minutes to help", "stat": "p50"}]]}},
+            {"type": "metric", "x": 0, "y": 7, "width": 12, "height": 5, "properties": {"title": "Outreach", "view": "singleValue", "region": "${AWS::Region}", "stat": "Sum", "period": 300, "setPeriodToTimeRange": true,
+              "metrics": [["${Namespace}", "Reroutes", "Stage", "${Stage}", {"label": "Reroutes after a need changed"}], ["${Namespace}", "DeclinedHelped", "Stage", "${Stage}", {"label": "Declined shelter, still helped"}], ["${Namespace}", "DuplicateReports", "Stage", "${Stage}", {"label": "Duplicate reports merged"}], ["${Namespace}", "TasksEscalated", "Stage", "${Stage}", {"label": "Tasks escalated"}]]}},
+            {"type": "alarm", "x": 12, "y": 7, "width": 12, "height": 5, "properties": {"title": "Invariant alarms", "alarms": ["${DoubleClaimsAlarm.Arn}", "${ExpiredFoodAlarm.Arn}", "${LedgerAlarm.Arn}"]}},
+            {"type": "metric", "x": 0, "y": 12, "width": 12, "height": 6, "properties": {"title": "Lambda errors", "view": "timeSeries", "region": "${AWS::Region}", "period": 60,
+              "metrics": [[{"expression": "SEARCH('{AWS/Lambda,FunctionName} FunctionName=\"*${FunctionPrefix}*\" MetricName=\"Errors\"', 'Sum', 60)", "id": "errors"}]]}},
+            {"type": "metric", "x": 12, "y": 12, "width": 12, "height": 6, "properties": {"title": "Lambda p90 duration (ms)", "view": "timeSeries", "region": "${AWS::Region}", "period": 60,
+              "metrics": [[{"expression": "SEARCH('{AWS/Lambda,FunctionName} FunctionName=\"*${FunctionPrefix}*\" MetricName=\"Duration\"', 'p90', 60)", "id": "p90"}]]}}
+          ]
+        }
+
+  DoubleClaimsAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub garmahat-${Stage}-double-claims
+      AlarmDescription: A bundle was claimed twice. Must never happen.
+      Namespace: !Ref Namespace
+      MetricName: DoubleClaims
+      Dimensions: [{ Name: Stage, Value: !Ref Stage }]
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: !If [HasTopic, [!Ref AlarmTopicArn], !Ref AWS::NoValue]
+
+  ExpiredFoodAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub garmahat-${Stage}-expired-food-delivered
+      AlarmDescription: Food was delivered after its safe-until time. Must never happen.
+      Namespace: !Ref Namespace
+      MetricName: ExpiredFoodDelivered
+      Dimensions: [{ Name: Stage, Value: !Ref Stage }]
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: !If [HasTopic, [!Ref AlarmTopicArn], !Ref AWS::NoValue]
+
+  LedgerAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub garmahat-${Stage}-ledger-imbalance
+      AlarmDescription: available + reserved + delivered != received for some site and item.
+      Namespace: !Ref Namespace
+      MetricName: LedgerImbalance
+      Dimensions: [{ Name: Stage, Value: !Ref Stage }]
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 0
+      ComparisonOperator: GreaterThanThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: !If [HasTopic, [!Ref AlarmTopicArn], !Ref AWS::NoValue]
+
+Outputs:
+  DashboardUrl:
+    Value: !Sub https://${AWS::Region}.console.aws.amazon.com/cloudwatch/home?region=${AWS::Region}#dashboards:name=garmahat-night-${Stage}
