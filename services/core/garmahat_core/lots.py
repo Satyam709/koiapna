@@ -48,7 +48,7 @@ def settle(repo: Repo, offer_id: str, reason: str | None = None) -> FoodLot:
                 lambda: notify.donor(
                     row.extra.get("notify"),
                     "Your food arrived",
-                    f"Your food fed about {lot.portions_delivered} people tonight. Thank you! - Garmahat",
+                    f"Your food fed about {lot.portions_delivered} people tonight. Thank you! - KoiApna",
                 )
             )
         tx.commit()

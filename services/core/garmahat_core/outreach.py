@@ -199,7 +199,7 @@ def report(repo: Repo, ai: AiClient, *, image_key: str | None, lat: float, lng: 
     tx.commit()
     if triage.escalate_child:
         notify.alert(
-            "Garmahat: a child may be outside", f"{case.case_id} at {lat:.4f}, {lng:.4f}. Call Childline 1098 now."
+            "KoiApna: a child may be outside", f"{case.case_id} at {lat:.4f}, {lng:.4f}. Call Childline 1098 now."
         )
     case = _check_duplicate(repo, ai, case)
     if case.status is CaseStatus.new:

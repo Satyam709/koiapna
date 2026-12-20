@@ -118,7 +118,7 @@ def main() -> None:
         seed_tonight(repo)
         dispatch.dispatch_open_needs(repo)
         threading.Thread(target=background, args=(repo, flow), daemon=True).start()
-        print(f"Garmahat API on http://localhost:{port} (in memory; Ctrl-C to stop)", flush=True)
+        print(f"KoiApna API on http://localhost:{port} (in memory; Ctrl-C to stop)", flush=True)
         Server(("127.0.0.1", port), Handler).serve_forever()
 
 

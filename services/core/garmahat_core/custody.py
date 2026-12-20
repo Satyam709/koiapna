@@ -72,7 +72,7 @@ def tell_donor(row: Row[Item], item: Item) -> None:
     notify.donor(
         row.extra.get("notify"),
         "Your gift arrived",
-        f"Your {noun} {item.item_code} reached {item.delivered_to.name} at {at:%-I:%M %p}. Thank you! - Garmahat",
+        f"Your {noun} {item.item_code} reached {item.delivered_to.name} at {at:%-I:%M %p}. Thank you! - KoiApna",
     )
 
 

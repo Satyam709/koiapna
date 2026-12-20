@@ -274,7 +274,7 @@ def test_offer_sms_still_goes_out_without_tts(
     need_items(seeded)
     dispatch.dispatch_need(seeded, "ned_0a")
     ((_, text),) = sent
-    assert "गरमाहट" in text
+    assert "कोई अपना" in text
     assert "http" not in text
 
 
