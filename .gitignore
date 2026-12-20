@@ -33,3 +33,4 @@ samconfig.local.toml
 *.egg-info/
 build/
 .sam-src/
+.sam-agent/
