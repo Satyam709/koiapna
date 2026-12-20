@@ -133,6 +133,29 @@ def test_uncovered_cases_highest_risk_first_without_positions(api: ReadOnlyApi) 
     assert all(not {"lat", "lng", "geohash", "note"} & set(c) for c in cases)  # where a person sleeps stays out
 
 
+def _only_offered(kind: str, **ids: str) -> dict[str, Any]:
+    """STATE where one task exists and no volunteer has accepted it yet."""
+    return {**STATE, "tasks": [{"task_id": "t_offer", "kind": kind, "status": "offered", **ids}]}
+
+
+def test_an_offered_task_does_not_cover_a_case() -> None:
+    state = _only_offered("outreach", need_id="ned_o", case_id="cas_01")
+    api = ReadOnlyApi("http://core", getter=lambda path: state)
+    assert "cas_01" in [c["case_id"] for c in tools_for(api).list_uncovered_cases()]
+
+
+def test_an_offered_task_is_not_food_on_the_way() -> None:
+    state = _only_offered("meals", need_id="ned_10")
+    api = ReadOnlyApi("http://core", getter=lambda path: state)
+    assert "Shelter 10" in [s["name"] for s in tools_for(api).shelters_without_food_tonight()]
+
+
+def test_no_food_at_risk_answer_does_not_claim_a_volunteer() -> None:
+    api = ReadOnlyApi("http://core", getter=lambda path: {**STATE, "food_lots": []})
+    answer = ask("Is any food about to go to waste?", api, model=None, tools=tools_for(api))["answer"]
+    assert answer == "No unassigned cooked food is close to its safe-until time."  # allocated may only be offered
+
+
 def test_every_tool_runs_on_the_contract_map_state_and_leaks_no_position() -> None:
     state = fixtures.load_raw("map_state.json")
     api = ReadOnlyApi("http://core", getter=lambda path: state)

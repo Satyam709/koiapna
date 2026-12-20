@@ -27,7 +27,8 @@ from garmahat_contracts.rules import night_of
 from .llm import OPENROUTER_URL, openrouter_key, openrouter_models, provider
 
 # Map state lists only non-terminal tasks, so a delivered task has already moved its need on.
-ACTIVE_TASK = {"offered", "claimed", "picked"}
+# An offered task has no volunteer yet, so nobody is on the way.
+ACTIVE_TASK = {"claimed", "picked"}
 OPEN_NEED = {"open", "partially_fulfilled"}
 OPEN_CASE = {"new", "possible_duplicate", "handed_to_dusib", "outreach_dispatched"}
 OPEN_LOT = {"open", "matched"}
@@ -163,7 +164,7 @@ class ReadTools:
         return out
 
     def food_at_risk(self, within_minutes: int = 60) -> list[dict[str, Any]]:
-        """Cooked food with portions not yet on the way, that passes its safe-until time soon."""
+        """Cooked food with portions not yet assigned to a task, that passes its safe-until time soon."""
         self.calls.append("food_at_risk")
         now = self.now()
         limit = now + timedelta(minutes=max(1, min(within_minutes, 24 * 60)))
@@ -240,7 +241,7 @@ def make_agent(tools: ReadTools, model: Any) -> Any:
 
     @tool
     def food_at_risk(within_minutes: int = 60) -> str:
-        """Cooked food not yet on the way that passes its safe-until time within the given minutes."""
+        """Cooked food not yet assigned to a task that passes its safe-until time within the given minutes."""
         return dumps(tools.food_at_risk(within_minutes))
 
     @tool
@@ -269,7 +270,7 @@ def direct_answer(question: str, tools: ReadTools) -> str | None:
     if any(w in q for w in RISK_WORDS):
         lots = tools.food_at_risk(60)
         if not lots:
-            return "No cooked food is close to its safe-until time without a volunteer on the way."
+            return "No unassigned cooked food is close to its safe-until time."
         listed = ", ".join(
             f"{', '.join(lot['dishes'] or [])} ({lot['portions_unallocated']} portions, {lot['minutes_left']} min left)"
             for lot in lots
