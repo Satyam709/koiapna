@@ -254,9 +254,28 @@ class Replay:
             return OUTREACH_VANS
         return tuple(v for v in self.sc.vans if v != "vol_06")
 
+    def review(self, cases: list[dict[str, Any]]) -> None:
+        """Dedup leaves unsure pairs to a person. The desk merges a repeat into that person's open report and
+        sends anyone else their own visit. Core's own fallback waits 10 real minutes, longer than a 20x night."""
+        person = {r.key: r.repeat_of or r.key for r in self.sc.reports}
+        who = {c["case_id"]: person.get(self.names.get(c["case_id"], "")) for c in cases}
+        unsure = [c for c in cases if c["status"] == "possible_duplicate"]
+        for case in sorted(unsure, key=lambda c: self.names.get(c["case_id"], "")):
+            me = who[case["case_id"]]
+            same = [c for c in cases if c not in unsure and me is not None and who[c["case_id"]] == me]
+            body: dict[str, Any] = {"action": "keep_separate"}
+            if same:
+                body = {"action": "merge", "merge_into": min(same, key=lambda c: str(c["reported_at"]))["case_id"]}
+            self.call("POST", f"/cases/{case['case_id']}/review", body, DESK)
+
     def desk(self) -> None:
-        """The coordinator assigns what nobody took (TASK_ESCALATED), least busy capable van first."""
-        tasks = self.live_tasks()
+        """The coordinator settles possible duplicates, then assigns what nobody took (TASK_ESCALATED),
+        least busy capable van first."""
+        reply = self.call("GET", "/map/state", who=DESK)
+        if not reply.ok:
+            return
+        self.review(list(reply.data.get("cases", [])))
+        tasks = self.in_order(list(reply.data.get("tasks", [])))
         load = {v: sum(t.get("volunteer_id") == v and t["status"] in ("claimed", "picked") for t in tasks)
                 for v in self.sc.vans}  # fmt: skip
         for task in (t for t in tasks if t["status"] == "escalated"):
