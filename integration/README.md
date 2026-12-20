@@ -1,4 +1,4 @@
-# Integration tests (OPS-6)
+# Integration tests
 
 They use the public API the way the app does, with the seeded test logins, and check that the deployed parts work together.
 

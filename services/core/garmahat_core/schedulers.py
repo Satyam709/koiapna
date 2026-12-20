@@ -115,7 +115,7 @@ def follow_ups(repo: Repo, now: datetime, app_url: str = "") -> list[str]:
         if dispatched is None or not due_after <= dispatched < due_before:
             continue
         link = f"{app_url.rstrip('/')}/followup/{case.case_id}" if app_url else f"case {case.case_id}"
-        text = f"Garmahat: did help arrive? {link}\nक्या मदद पहुँची? {link}"
+        text = f"KoiApna: did help arrive? {link}\nक्या मदद पहुँची? {link}"
         for task in repo.scan(Task):
             if task.case_id == case.case_id and task.volunteer_id:
                 volunteer = repo.find(Volunteer, task.volunteer_id)
@@ -165,9 +165,9 @@ def morning_report(repo: Repo, ai: AiClient, now: datetime) -> tuple[str, bool]:
         text, used_ai = f"{report.text_en}\n\n{report.text_hi}", not report.used_template
     except AiUnavailable:
         text, used_ai = f"Night of {night}: " + json.dumps(m.model_dump(mode="json")), False
-    notify.alert(f"Garmahat: the night of {night}", text)
+    notify.alert(f"KoiApna: the night of {night}", text)
     for to in filter(None, (a.strip() for a in config.env("REPORT_EMAILS").split(","))):
-        notify.email(to, f"Garmahat: the night of {night}", text)
+        notify.email(to, f"KoiApna: the night of {night}", text)
     return text, used_ai
 
 

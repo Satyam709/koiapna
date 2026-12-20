@@ -114,8 +114,8 @@ def offer_text(task: Task, eta_minutes: float) -> str:
         TaskKind.meals: f"{task.qty} खाने",
         TaskKind.outreach: "एक कंबल और खाना",
     }.get(task.kind, f"{task.qty} सामान")
-    english = f"Garmahat: take {cargo_en} to {task.drop.name}. {eta_minutes:.0f} min away. Open the app to accept."
-    hindi = f"गरमाहट: {cargo_hi} {task.drop.name} पहुँचाना है। {eta_minutes:.0f} मिनट दूर। ऐप में स्वीकार करें।"
+    english = f"KoiApna: take {cargo_en} to {task.drop.name}. {eta_minutes:.0f} min away. Open the app to accept."
+    hindi = f"कोई अपना: {cargo_hi} {task.drop.name} पहुँचाना है। {eta_minutes:.0f} मिनट दूर। ऐप में स्वीकार करें।"
     text = f"{english}\n{hindi}"
     base = config.env("API_BASE_URL")
     if base:
@@ -147,7 +147,7 @@ def overdue(repo: Repo, task_id: str) -> None:
         tasks.expire(repo, task_id, "The food passed its safe-until time before it was handed over.")
         return
     if task.status is TaskStatus.picked:
-        notify.alert("Garmahat: a delivery is late", f"{task_id} was picked up and has not been delivered yet.")
+        notify.alert("KoiApna: a delivery is late", f"{task_id} was picked up and has not been delivered yet.")
         return
     claimed_at = datetime.fromisoformat(row.extra.get("claimed_at") or clock.iso(task.updated_at))
     if clock.now() - claimed_at >= timedelta(seconds=scaled(PICKUP_GRACE_MINUTES * 60)):

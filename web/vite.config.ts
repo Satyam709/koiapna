@@ -31,7 +31,7 @@ export default defineConfig(({ mode, command }) => {
       manifest: {
         id: '/', scope: '/', lang: 'en',
         description: 'Share warm clothing and meals, report people in need and coordinate local relief.',
-        name: 'Garmahat', short_name: 'Garmahat',
+        name: 'KoiApna', short_name: 'KoiApna',
         theme_color: '#173b35', background_color: '#fffaf1',
         display: 'standalone', start_url: '/',
         icons: [192, 512].map(size => ({

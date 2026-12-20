@@ -1,4 +1,4 @@
-# Garmahat web
+# KoiApna web
 
 Use Node 20.19+ or 22.12+ and run these commands from web/. The checkout must
 include the sibling contracts/ts and contracts/fixtures directories.
@@ -53,8 +53,7 @@ check can be repeated using the photo while the page is still open.
 
 The confirmation shows the returned item code and hand-off. The API does not
 return private pickup details. The contract references QR labels but does not
-specify a QR encoding, so WEB-2D displays the exact item code and leaves QR
-integration to WEB-4. Reloading a confirmation or visiting tracking reads
+specify a QR encoding, so this page shows the exact item code. Reloading a confirmation or visiting tracking reads
 `GET /items/{item_code}` without resubmitting. Event labels use the returned
 event type, site text uses `payload.site_name` and times are displayed in IST.
 
@@ -84,7 +83,7 @@ photo, visual facts and reasons. No blurred media fixture is available, so the
 mock shows the unavailable-photo fallback. Contact buttons record simulated taps
 only. Live buttons open validated DUSIB destinations on activation. The
 contract's WhatsApp link includes the report location in the outgoing prefill.
-It is never rendered as a link or added to the Garmahat page URL. A recorded tap confirms
+It is never rendered as a link or added to the KoiApna page URL. A recorded tap confirms
 neither a completed conversation nor that assistance is on the way.
 
 The frontend deep link for the 60-minute SMS is
@@ -92,7 +91,7 @@ The frontend deep link for the 60-minute SMS is
 The SMS producer must use this route and the host must serve the SPA on deep
 links. The frontend does not send SMS. Mock results link directly to the question.
 
-## WEB-4 · Food rescue and staff tools
+## Food rescue and staff tools
 
 - Open `/food-rescue` for public offers. The optional Hindi recording is sent only
   when the donor requests a draft. Check the extracted fields and confirm the
@@ -127,7 +126,7 @@ Use fictional tokens only with local Prism. For local verification, run
 and start Vite with `VITE_API=live VITE_API_URL=http://127.0.0.1:4010 npm run dev`.
 Prism serves static examples and does not persist edits or update stock.
 
-## WEB-5 · Volunteer app
+## Volunteer app
 
 Use `/volunteer` and `/volunteer/:taskId`. Live mode reuses the in-memory staff
 token and resolves the volunteer through `GET /me`. Only the server supplies
@@ -163,7 +162,7 @@ Remove the scenario with `localStorage.removeItem('mock:volunteer')`.
 Use a fresh browser context to reset the demo. Prism examples are independent,
 so the default task list has no assignments for its example volunteer.
 
-## WEB-7 · Coordinator dashboard
+## Coordinator dashboard
 
 Use `/coordinator`, `/coordinator/tasks/:id?`, `/coordinator/cases/:id?` and
 `/coordinator/events`. In live mode the in-memory staff token must resolve to
@@ -230,9 +229,9 @@ subscription payload is persisted in browser storage or a public PWA cache.
    an existing incoming event. Check API CORS and any CSP for HTTPS, WSS,
    map workers and Cognito. Avoid recording tokens, request contents or keys.
 
-For AI-7 set VITE_AGENT_ASK_URL to the full AgentAskUrl output of the
+For the coordinator assistant, set VITE_AGENT_ASK_URL to the full AgentAskUrl output of the
 matching agent stack (regional HTTPS API Gateway URL ending in /agent/ask).
-This separate service is documented in services/ai/README.md on main.
+This separate service is documented in services/ai/README.md.
 Only the current question and staff authorization are sent, never the
 dashboard or history. The last 20 exchanges stay in component memory.
 Without this URL or in mock mode the panel shows an unavailable message.

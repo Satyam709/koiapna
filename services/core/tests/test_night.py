@@ -251,7 +251,7 @@ def test_morning_report_uses_the_ai_writer(repo: Repo, monkeypatch: pytest.Monke
     for evt in night_events():
         repo.append_event(evt)
     text, used_ai = schedulers.morning_report(repo, FakeAiClient(), datetime(2026, 12, 18, 1, 30, tzinfo=UTC))
-    assert used_ai and alerts[0][0] == "Garmahat: the night of 2026-12-17"
+    assert used_ai and alerts[0][0] == "KoiApna: the night of 2026-12-17"
     assert text == alerts[0][1]
 
 

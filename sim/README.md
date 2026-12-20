@@ -1,4 +1,4 @@
-# sim: replay a cold night (OPS-3, Venkatesh)
+# sim: replay a cold night
 
 Plays a fictional night through the API and checks the four invariants:
 `double_claims=0 expired_food_delivered=0 ledger_balanced=True unresolved=0`.
@@ -29,7 +29,7 @@ at `speed` (core's `TimeScale` must match: 20), and writes progress and invarian
 `REPLAY_API_URL`, `REPLAY_CLIENT_ID`, `STAGE` (password from `/garmahat/<stage>/test-user-password`).
 It refuses to run unless `STAGE=demo`. Never run it on dev: it resets the tables.
 
-## Found while building it
+## Known limit
 - A multi-unit donation (one code, quantity 3) is never attached to a task that takes fewer units
   (`custody.best_fit` cannot split a code), so it stays `received` after its stock is delivered and
   counts as unresolved. The scenario uses one item per donation; core should split or allow partial codes.

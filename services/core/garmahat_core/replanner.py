@@ -312,7 +312,7 @@ def _announce(repo: Repo, row: Row[Task], plan: Reroute) -> None:
 def _tell_volunteer(repo: Repo, plan: Reroute) -> None:
     volunteer = repo.find(Volunteer, plan.volunteer_id)
     if volunteer:
-        notify.sms(notify.resolve_alias(volunteer.phone_alias), f"Garmahat: {plan.message_en}\n{plan.message_hi}")
+        notify.sms(notify.resolve_alias(volunteer.phone_alias), f"KoiApna: {plan.message_en}\n{plan.message_hi}")
 
 
 def on_need_change(repo: Repo, need_id: str) -> list[Reroute]:

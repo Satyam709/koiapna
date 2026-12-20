@@ -1,7 +1,6 @@
-# services/ai-vision: item check, triage, blur and replay cache (Aditya: AI-1, AI-2, AI-6)
+# services/ai-vision: item check, triage, blur and replay cache
 
-Kept apart from `services/ai/` (Venkatesh), which has its own `garmahat_ai` package, template and stack.
-Team stack: `garmahat-ai-vision-dev` (`make deploy`), which creates the names core calls.
+Kept apart from `services/ai/`, which has its own package, template and stack. Stack: `garmahat-ai-vision-dev` (`make deploy`), which creates the names core calls.
 
 | Lambda | In | Out |
 |---|---|---|
@@ -20,12 +19,11 @@ On the team account Bedrock answers "Operation not allowed" (both regions) and u
 org policy, so the stacks run with `AI_PROVIDER=openrouter` in **ap-southeast-2**.
 Gemini is the backup (`AI_PROVIDER=gemini`, `garmahat_vision/gemini.py`, plain REST). How it works, and how OpenRouter differs:
 
-- **Photo facts** (AI-1 items, AI-2 people): same prompts, same contract models, sent as Gemini's JSON schema.
+- **Photo facts** (items and people): same prompts, same contract models, sent as Gemini's JSON schema.
 - **Face boxes** for the blur: Gemini's `box_2d` answers go through `FaceDetector`, which hands them to
   `blur.py` in Rekognition's shape, so the blur code is the same for both providers. An answer we can't
   trust (off the 0-1000 scale, a degenerate box, malformed) means the photo is **not stored**.
-- **Key:** the Lambdas read the team's SSM SecureString `/garmahat/gemini_api_key` once per container (the
-  same one Venkatesh's stack uses). Locally, `GEMINI_API_KEY` in `.env` (one key or several, comma-separated)
+- **Key:** the Lambdas read the team's SSM SecureString `/garmahat/gemini_api_key` once per container (shared with `services/ai`). Locally, `GEMINI_API_KEY` in `.env` (one key or several, comma-separated)
   takes precedence. A key that is rate limited (429) or can't use the model (401/403/404) moves on to the
   next; all tries share one 9 s budget per call.
 - **Model:** `gemini-3.5-flash-lite`. The team key gets 404 for the 2.5 models, and "thinking" models are too
@@ -98,20 +96,15 @@ image side: one oversized box (Gemini once returned a 25% "face") must not blank
    side are treated as blank.
 10. **Going live:** `garmahat-ai-vision-dev` is deployed (functions `garmahat-ai-item-check-dev`,
     `garmahat-ai-triage-dev`, `garmahat-ai-blur-dev`, which core's IAM already allows). Set core's
-    `AI_MODE=live` to use them. `garmahat-ai-aditya-dev` is my separate test stack.
+    `AI_MODE=live` to use them.
 
-## Notes for Jayant (web)
 
-- Upload JPEG. iOS Safari usually converts HEIC when you use `<input type="file" accept="image/*">`. If a HEIC still arrives, re-encode it through a canvas (`canvas.toBlob(cb, "image/jpeg", 0.85)`), which also keeps the photo under 6 MB.
-- `decision.message_en` and `decision.message_hi` are ready to show as they are. `triage.reasons` is English text for the coordinator console.
-- `blurred_key` can be null. Show "photo not stored" instead of an image.
-
-## AI-6 replay cache (`garmahat_vision/cache.py`)
+## Replay cache (`garmahat_vision/cache.py`)
 
 `AI_MODE=live|record|cache` is a Lambda parameter (`AiMode`, `make deploy AI_MODE=record`).
 
 - **Keys** are the contract's `ai_cache_key(kind, request)`: `<kind>/<sha256 of the request JSON>.json` at the
-  root of the cache bucket, the same keys Venkatesh's Lambdas read. Kinds: `item_check`, `triage`, `blur`.
+  root of the cache bucket, the same scheme `services/ai` uses. Kinds: `item_check`, `triage`, `blur`.
   Item check and blur store the full contract response; triage stores less (below).
 - **record:** a saved answer is used when there is one; otherwise the AI is called and the complete answer saved.
   Fallback answers (AI down) are never saved, so recording again only fills the gaps.
@@ -122,10 +115,10 @@ image side: one oversized box (Gemini once returned a 25% "face") must not blank
   replayed in cache mode: all three answers identical.
 - Item check and blur are keyed by `image_key`. **Triage saves only what the AI saw** (facts, `blurred_key`,
   `faces_blurred`), keyed by `image_key` alone: the replay can run on another night with new times and weather,
-  and the risk score is worked out fresh for them (#13). Triage entries hold `blurred_key`s in the recording stage's
+  and the risk score is worked out fresh for them. Triage entries hold `blurred_key`s in the recording stage's
   media bucket, so record and replay must share **the same `MediaBucket`**.
 - `aws s3 sync s3://<CacheBucket> sim/ai_cache` copies the entries into git for the simulator (`AI_CACHE_DIR`).
-- `services/ai` follows the same rules: in `cache` mode neither stack ever calls the live AI (#13). How to record for the demo: `services/ai/README.md`.
+- `services/ai` follows the same rules: in `cache` mode neither stack ever calls the live AI. How to record for the demo: `services/ai/README.md`.
 
 ## Run
 
@@ -141,15 +134,3 @@ make eval-items           # live AWS: golden sets in eval/golden (see its README
 make eval-triage
 make test-live            # blurs GARMAHAT_FACE_IMAGE, re-detects: must find no face above 90
 ```
-
-## Acceptance status
-
-| Check | Status |
-|---|---|
-| Rules tables, child always HIGH, reasons add up to the score, 0 torn accepted | ✅ unit tests, plus mutation checks: breaking any of these rules fails a test |
-| Throttling or failure gives `needs_review` and never a 500; bad uploads give 4xx codes | ✅ unit tests: 11 image formats, corrupt files, a decompression bomb, NaN input |
-| Lambda package builds with Linux wheels (`sam build`, `sam validate --lint`) | ✅ deployed and invoked on Lambda (ap-southeast-2) |
-| Only `blurred_key` leaves the Lambda; no image data in logs | ✅ unit tests, and CloudWatch logs of the deployed functions checked |
-| `AI_MODE=cache` replay makes 0 AI calls | ✅ unit test, and on the deployed Lambda: record, delete the raw photos, replay: identical answers, no AI call, no S3 read |
-| Item agreement ≥ 85%, p90 < 5 s; 100% of faces blurred on re-detect; triage p90 < 8 s | ✅ on 14 + 17 Commons photos with Gemini (table above). ⏳ The team's golden set (own photos, consenting teammates) is still to collect: `make eval-items`, `make eval-triage` |
-| Deployed to the dev stack | ✅ `garmahat-ai-vision-dev` (`garmahat-ai-*-dev`); synthetic images, answers validated as core's `LambdaAiClient` reads them, blurred objects present, item check and triage under 6 s cold |

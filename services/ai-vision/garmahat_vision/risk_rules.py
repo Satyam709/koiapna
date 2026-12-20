@@ -1,4 +1,4 @@
-"""AI-2 risk rules (team plan weights). Every point added becomes a reason the coordinator sees."""
+"""AI-2 risk rules. Every point added becomes a reason the coordinator sees."""
 
 from __future__ import annotations
 

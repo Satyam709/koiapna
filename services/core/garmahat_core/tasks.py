@@ -209,7 +209,7 @@ def escalate(repo: Repo, task_id: str, reason: str) -> None:
         _event(tx, EventType.TASK_ESCALATED, after, reason=reason)
         tx.after_commit(
             lambda: notify.alert(
-                "Garmahat: a task needs you", f"{task_id} ({after.kind.value}, {after.drop.name}): {reason}"
+                "KoiApna: a task needs you", f"{task_id} ({after.kind.value}, {after.drop.name}): {reason}"
             )
         )
         tx.commit()

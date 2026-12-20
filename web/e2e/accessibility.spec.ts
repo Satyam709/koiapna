@@ -11,7 +11,7 @@ test('skip link and keyboard navigation reach the next route and donation step',
   await expect(page.getByRole('link', { name: 'Give warmth' })).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page.locator('h1')).toBeFocused()
-  await expect(page).toHaveTitle('Give warmth · Garmahat')
+  await expect(page).toHaveTitle('Give warmth · KoiApna')
   await page.getByRole('button', { name: 'Next', exact: true }).press('Enter')
   await expect(page.getByRole('heading', { name: 'Item photo' })).toBeFocused()
   await page.getByRole('button', { name: 'Back' }).press('Enter')
