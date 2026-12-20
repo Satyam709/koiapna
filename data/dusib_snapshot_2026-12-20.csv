@@ -1,21 +1,21 @@
 dusib_code,name,shelter_type,capacity,last_night_occupancy,snapshot_at_ist,lat,lng,pin_checked_m,district,structure,revised_capacity
-7,Lahori Gate,General,350,,2026-12-20T03:50:08,28.655836,77.238701,,Central,RCC BUILDING,140
-11,Fatehpuri Old Delhi Railway Station,General,450,,2026-12-20T03:50:08,28.660938,77.227734,,Central,RCC BUILDING,180
-10,Nizamuddin Basti near Hazrat Nizamuddin Dargah (F.F.),Women,300,,2026-12-20T03:50:08,28.590286,77.245928,,South East,RCC BUILDING,120
-5,Shahzada Bagh,General,220,,2026-12-20T03:50:08,28.669105,77.174998,,Central,RCC BUILDING,88
-28,"Commercial Building, Motia Khan",General,540,,2026-12-20T03:50:08,28.649280,77.209959,,Central,RCC BUILDING,216
-18,"Community Hall, Regharpura, Karol Bagh (Ladies Shelter)",Women,110,,2026-12-20T03:50:08,28.651651,77.184685,,Central,RCC BUILDING,44
-22,"Phool Mandi Building, Mori Gate",General,250,,2026-12-20T03:50:08,28.665286,77.221995,,Central,RCC BUILDING,100
-36,"Kilokari Village near circle office, Ring Road",Families,90,,2026-12-20T03:50:08,28.580212,77.263980,,South East,RCC BUILDING,36
-63,Community Hall Kalkaji,General,80,,2026-12-20T03:50:08,28.543137,77.260066,,South East,RCC BUILDING,32
-250,Sarai Kale Khan in Parking,Families,150,,2026-12-20T03:50:08,28.585816,77.255304,,South East,PORTA CABIN,60
-84,Bangla Sahib for Male,General,50,,2026-12-20T03:50:08,28.626292,77.209264,,New Delhi,PORTA CABIN,20
-85,Bangla Sahib-1,Women,50,,2026-12-20T03:50:08,28.626292,77.209264,,New Delhi,PORTA CABIN,20
-88,"Nehru Place, Opposite MTNL exchange",General,50,,2026-12-20T03:50:08,28.547220,77.250830,,South,PORTA CABIN,20
-99,Jama Masjid-1,Women,50,,2026-12-20T03:50:08,28.646808,77.236254,,Central,PORTA CABIN,20
-101,Jama Masjid (ii) Male,General,50,,2026-12-20T03:50:08,28.646808,77.236254,,Central,PORTA CABIN,20
-8,Raja Garden-08,General,130,,2026-12-20T03:50:08,28.654454,77.125444,,West,RCC BUILDING,52
-41,"Sector-3, PH-I, Dwarka",General,70,,2026-12-20T03:50:08,28.605184,77.047025,,South West,RCC BUILDING,28
-9,R - Block Mangolpuri,General,190,,2026-12-20T03:50:08,28.690045,77.086114,,North West,RCC BUILDING,76
-196,"Geeta Colony, Ground Floor",General,104,,2026-12-20T03:50:08,28.650660,77.276390,,East,RCC BUILDING,42
-91,Safdarjung Near Safdarjang Airport Flyover,Families,50,,2026-12-20T03:50:08,28.583421,77.211089,,New Delhi,PORTA CABIN,20
+7,Lahori Gate,General,350,,2026-12-20T03:50:08,28.65771,77.21810,0,Central,RCC BUILDING,140
+11,Fatehpuri Old Delhi Railway Station,General,450,,2026-12-20T03:50:08,28.66077,77.22433,0,Central,RCC BUILDING,180
+10,Nizamuddin Basti near Hazrat Nizamuddin Dargah (F.F.),Women,300,,2026-12-20T03:50:08,28.59178,77.24089,0,South East,RCC BUILDING,120
+34,"L-Block, Pratap Nagar, Near Shastri Nagar",General,220,,2026-12-20T03:50:08,28.67061,77.19537,0,Central,RCC BUILDING,88
+28,"Commercial Building, Motia Khan",General,540,,2026-12-20T03:50:08,28.65184,77.20804,0,Central,RCC BUILDING,216
+18,"Community Hall, Regharpura, Karol Bagh (Ladies Shelter)",Women,110,,2026-12-20T03:50:08,28.64868,77.18602,0,Central,RCC BUILDING,44
+136,Mori Gate Gole Chakar,General,50,,2026-12-20T03:50:08,28.66539,77.22210,0,Central,PORTA CABIN,20
+36,"Kilokari Village near circle office, Ring Road",Families,90,,2026-12-20T03:50:08,28.57724,77.26316,0,South East,RCC BUILDING,36
+63,Community Hall Kalkaji,General,80,,2026-12-20T03:50:08,28.53037,77.25718,0,South East,RCC BUILDING,32
+250,Sarai Kale Khan in Parking,Families,150,,2026-12-20T03:50:08,28.58813,77.25630,0,South East,PORTA CABIN,60
+84,Bangla Sahib for Male,General,50,,2026-12-20T03:50:08,28.62786,77.20935,0,New Delhi,PORTA CABIN,20
+85,Bangla Sahib-1,Women,50,,2026-12-20T03:50:08,28.62769,77.20932,0,New Delhi,PORTA CABIN,20
+88,"Nehru Place, Opposite MTNL exchange",General,50,,2026-12-20T03:50:08,28.55044,77.25456,0,South,PORTA CABIN,20
+99,Jama Masjid-1,Women,50,,2026-12-20T03:50:08,28.65072,77.23608,0,Central,PORTA CABIN,20
+101,Jama Masjid (ii) Male,General,50,,2026-12-20T03:50:08,28.65190,77.23604,0,Central,PORTA CABIN,20
+8,Raja Garden-08,General,130,,2026-12-20T03:50:08,28.65480,77.12438,0,West,RCC BUILDING,52
+41,"Sector-3, PH-I, Dwarka",General,70,,2026-12-20T03:50:08,28.60840,77.05198,0,South West,RCC BUILDING,28
+9,R - Block Mangolpuri,General,190,,2026-12-20T03:50:08,28.69243,77.08557,0,North West,RCC BUILDING,76
+130,"Geeta Colony, Shamsan Ghat",General,50,,2026-12-20T03:50:08,28.65398,77.26386,0,East,PORTA CABIN,20
+91,Safdarjung Near Safdarjang Airport Flyover,Families,50,,2026-12-20T03:50:08,28.58023,77.21135,0,New Delhi,PORTA CABIN,20
