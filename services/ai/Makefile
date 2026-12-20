@@ -45,7 +45,7 @@ bundle-agent:
 	find .sam-agent -name __pycache__ -prune -exec rm -rf {} +
 
 deploy-agent: bundle-agent
-	cd .sam-agent && $(SAM) build --use-container=false && $(SAM) deploy --stack-name garmahat-ai-agent-$(STAGE) \
+	cd .sam-agent && $(SAM) build && $(SAM) deploy --stack-name garmahat-ai-agent-$(STAGE) \
 	  --region $(REGION) --resolve-s3 --capabilities CAPABILITY_IAM --no-fail-on-empty-changeset \
 	  --parameter-overrides Stage=$(STAGE) CoreApiUrl=$(CORE_API_URL) $(PARAMS)
 
