@@ -114,6 +114,23 @@ A stack that already exists keeps its old provider until you pass the new one, s
 make -C services/ai deploy STAGE=dev PARAMS="VectorBucket=<bucket> AiProvider=openrouter EmbedProvider=openrouter"
 ```
 
+## Voice eval (20 Dec, 5 team recordings, AWS Transcribe hi-IN + OpenRouter)
+`eval/run_eval.py voice`, labels in `eval/golden/voice_labels.csv`. The recordings are a teammate's voice, so they
+stay out of git: record your own five from the sentences below (file names as in the CSV) to re-run it.
+
+| File | Said | Transcribe heard | Dishes and portions |
+|---|---|---|---|
+| voice_01 | दाल चावल है, चालीस लोगों का खाना, सात बजे बना है | दाल चावल है । 40 लोग का खाना 7:00 बना है | ✅ dal, rice, 40 |
+| voice_02 | दो देग राजमा चावल, आठ बजे बनाया, गरम है | **दूध एक** राजमा चावल 8:00 बना है गरम है | ❌ portions blank ("दो देग" heard as "दूध एक") |
+| voice_03 | छोले पूरी, साठ प्लेट, रात आठ बजे बने हैं | **फले** पूरी **7** प्लेट रात 8:00 बना है | ❌ puri only, **7** portions (साठ 60 heard as 7) |
+| voice_04 | वेज बिरयानी और रायता, पचास लोगों के लिए, सात बजे बनी | …वेज बिरयानी और रहता है 50 लोगों के लिए… | ✅ veg biryani, raita, 50 |
+| voice_05 | कढ़ी चावल, डेढ़ सौ लोगों का, आठ बजे बना, गरम रखा है | कढ़ी चावल 150 लोगों का 8:00 बना है | ✅ kadhi, rice, 150 |
+
+**3 of 5** (target 5 of 5); cooking time right in all 5. Both misses are speech recognition, not the parser: each
+sentence parses correctly from its exact text. They were not patched into the parser, so it isn't tuned to these
+five. साठ (60) vs सात (7) gives a wrong number rather than a blank, which is why every voice draft is shown to the
+donor to confirm and is never submitted on its own.
+
 ## Dedup eval (20 Dec, OpenRouter, 20 model calls)
 `eval/run_eval.py dedup --pairs ... --max-calls 20` on 10 of the 23 golden pairs (`eval/golden/dedup_pairs.csv`).
 Each photo pair costs 4 calls (describe + embed, twice); pairs outside 150 m / 45 min are scored with no call.
