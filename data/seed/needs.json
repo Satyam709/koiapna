@@ -5,8 +5,8 @@
     "type": "items",
     "site_id": "sit_shelter_01",
     "case_id": null,
-    "lat": 28.655836,
-    "lng": 77.238701,
+    "lat": 28.65771,
+    "lng": 77.2181,
     "items": [
       {
         "item_type": "blanket",
@@ -30,8 +30,8 @@
     "type": "items",
     "site_id": "sit_shelter_02",
     "case_id": null,
-    "lat": 28.660938,
-    "lng": 77.227734,
+    "lat": 28.66077,
+    "lng": 77.22433,
     "items": [
       {
         "item_type": "blanket",
@@ -61,8 +61,8 @@
     "type": "items",
     "site_id": "sit_shelter_03",
     "case_id": null,
-    "lat": 28.590286,
-    "lng": 77.245928,
+    "lat": 28.59178,
+    "lng": 77.24089,
     "items": [
       {
         "item_type": "jacket",
@@ -86,8 +86,8 @@
     "type": "items",
     "site_id": "sit_shelter_04",
     "case_id": null,
-    "lat": 28.669105,
-    "lng": 77.174998,
+    "lat": 28.67061,
+    "lng": 77.19537,
     "items": [
       {
         "item_type": "blanket",
@@ -111,8 +111,8 @@
     "type": "items",
     "site_id": "sit_shelter_05",
     "case_id": null,
-    "lat": 28.64928,
-    "lng": 77.209959,
+    "lat": 28.65184,
+    "lng": 77.20804,
     "items": [
       {
         "item_type": "sweater",
@@ -136,8 +136,8 @@
     "type": "items",
     "site_id": "sit_shelter_06",
     "case_id": null,
-    "lat": 28.651651,
-    "lng": 77.184685,
+    "lat": 28.64868,
+    "lng": 77.18602,
     "items": [
       {
         "item_type": "blanket",
@@ -167,8 +167,8 @@
     "type": "items",
     "site_id": "sit_shelter_07",
     "case_id": null,
-    "lat": 28.665286,
-    "lng": 77.221995,
+    "lat": 28.66539,
+    "lng": 77.2221,
     "items": [
       {
         "item_type": "blanket",
@@ -192,8 +192,8 @@
     "type": "items",
     "site_id": "sit_shelter_08",
     "case_id": null,
-    "lat": 28.580212,
-    "lng": 77.26398,
+    "lat": 28.57724,
+    "lng": 77.26316,
     "items": [
       {
         "item_type": "cap_socks",
@@ -217,8 +217,8 @@
     "type": "meals",
     "site_id": "sit_shelter_09",
     "case_id": null,
-    "lat": 28.543137,
-    "lng": 77.260066,
+    "lat": 28.53037,
+    "lng": 77.25718,
     "items": null,
     "meals": 100,
     "meals_fulfilled": 0,
@@ -235,8 +235,8 @@
     "type": "meals",
     "site_id": "sit_shelter_10",
     "case_id": null,
-    "lat": 28.585816,
-    "lng": 77.255304,
+    "lat": 28.58813,
+    "lng": 77.2563,
     "items": null,
     "meals": 60,
     "meals_fulfilled": 0,
