@@ -78,3 +78,10 @@
   width: var(--stem,0); background: var(--dot); opacity: .65; pointer-events: none;
   transform-origin: left; transform: rotate(var(--angle,0rad)) translateX(16px);
 }
+.assistant { background: var(--sage-soft); border: 1px solid var(--line); border-radius: var(--radius); padding: 0 18px; margin-top: 16px; }
+.assistant[open] { padding-bottom: 18px; }
+.assistant summary svg { vertical-align: middle; margin-inline: 6px; }
+.assistant > p { font-size: .92rem; }
+.assistant [role=log] { max-height: 18rem; overflow: auto; overflow-wrap: anywhere; }
+.assistant [role=log] div p { padding: 12px; border-radius: 12px; background: var(--surface); margin: 8px 8% 8px 0; white-space: pre-wrap; }
+.assistant [role=log] div p:first-child { margin-inline: 8% 0; background: var(--sage); }

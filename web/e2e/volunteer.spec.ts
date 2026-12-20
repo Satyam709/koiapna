@@ -130,6 +130,7 @@ test('two_tabs_claim_same_task_one_wins on shared MSW fixtures', async ({ page, 
 })
 
 test('offline_actions_replayed_in_order after actual browser disconnect', async ({ page, context }) => {
+  await page.clock.setFixedTime(Date.parse(tasks[1]!.safe_until!) - 60000)
   await page.goto('/volunteer/tsk_02')
   await expect(button(page, 'Confirm pickup')).toBeEnabled()
   await context.setOffline(true)
@@ -154,6 +155,7 @@ test('offline_actions_replayed_in_order after actual browser disconnect', async 
 })
 
 test('failed sync persists across reload and recovers with the original key', async ({ page }) => {
+  await page.clock.setFixedTime(Date.parse(tasks[1]!.safe_until!) - 60000)
   await page.goto('/volunteer/tsk_02')
   await mode(page, 'fail-pickup')
   await button(page, 'Confirm pickup').click()
@@ -172,6 +174,7 @@ test('failed sync persists across reload and recovers with the original key', as
 })
 
 test('conflict drops queued actions and leaves the server status intact', async ({ page }) => {
+  await page.clock.setFixedTime(Date.parse(tasks[1]!.safe_until!) - 60000)
   await page.goto('/volunteer/tsk_02')
   await mode(page, 'conflict')
   await button(page, 'Confirm pickup').click()
@@ -218,6 +221,7 @@ test('declining an offer requires connectivity and returns to the available list
 })
 
 test('delivery quantity validation and server kit conflict leave the task uncompleted', async ({ page }) => {
+  await page.clock.setFixedTime(Date.parse(tasks[1]!.safe_until!) - 60000)
   await page.goto('/volunteer/tsk_02')
   await button(page, 'Confirm pickup').click()
   await page.getByLabel('Delivered quantity').fill('-1')
@@ -234,6 +238,7 @@ test('delivery quantity validation and server kit conflict leave the task uncomp
 })
 
 test('discard dialog cancels with Escape, restores focus, and only removes confirmed actions', async ({ page }) => {
+  await page.clock.setFixedTime(Date.parse(tasks[1]!.safe_until!) - 60000)
   await page.goto('/volunteer/tsk_02')
   await mode(page, 'fail-pickup')
   await button(page, 'Confirm pickup').click()
@@ -253,5 +258,34 @@ test('discard dialog cancels with Escape, restores focus, and only removes confi
   await page.keyboard.press('Enter')
   await expect(dialog).toHaveCount(0)
   await expect(page.locator('aside')).toBeFocused()
-  expect(await pending(page)).toBe('[]')
+  await expect.poll(() => pending(page)).toBe('[]')
 })
+
+test('meal pickup becomes unsafe only after safe-until, even on a stale screen', async ({ page }) => {
+  const limit = Date.parse(tasks[1]!.safe_until!)
+  await page.clock.setFixedTime(limit)
+  await page.goto('/volunteer/tsk_02')
+  await button(page, 'Confirm pickup').click()
+  await expect(button(page, 'Confirm delivery')).toBeVisible()
+  await page.clock.setFixedTime(limit + 1)
+  await expect(page.getByRole('alert')).toHaveText("Food is no longer safe, don't deliver")
+  await expect(button(page, 'Confirm delivery')).toHaveCount(0)
+  await width(page)
+})
+
+for (const picked of [false, true]) {
+  test('server expiry ' + (picked ? 'after' : 'before') + ' confirmed pickup', async ({ page }) => {
+    await page.clock.setFixedTime(Date.parse(tasks[1]!.safe_until!) - 60000)
+    await page.goto('/volunteer/tsk_02')
+    if (picked) {
+      await button(page, 'Confirm pickup').click()
+      await expect(button(page, 'Confirm delivery')).toBeVisible()
+      await page.getByLabel('Delivered quantity').fill('1')
+    }
+    await mode(page, 'expired')
+    await button(page, picked ? 'Confirm delivery' : 'Confirm pickup').click()
+    await expect(page.locator('article small')).toContainText('Expired')
+    await expect(page.locator('.unsafe-meal')).toHaveCount(picked ? 1 : 0)
+    await expect(button(page, 'Confirm delivery')).toHaveCount(0)
+  })
+}

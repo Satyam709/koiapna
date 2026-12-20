@@ -1,3 +1,4 @@
+import { unsafeMeal } from './foodSafety'
 import { Badge, Button, Dialog, Notice, Toast } from '../ui/Kit'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
@@ -50,29 +51,39 @@ export function remaining(deadline: string, now: number) {
     .map(n => String(n).padStart(2, '0')).join(':')
 }
 
-function Deadline({ task, copy }: { task: Task; copy: Copy }) {
+function useClock(enabled: boolean) {
   const [now, setNow] = useState(Date.now)
   useEffect(() => {
+    if (!enabled) return
     const tick = () => setNow(Date.now())
     const timer = window.setInterval(tick, 1000)
     document.addEventListener('visibilitychange', tick)
     return () => { clearInterval(timer); document.removeEventListener('visibilitychange', tick) }
-  }, [])
+  }, [enabled])
+  return now
+}
+
+function Deadline({ task, copy, now }: { task: Task; copy: Copy; now: number }) {
   return <p role="timer">{Date.parse(task.deadline) <= now ? copy.volunteer.past :
     copy.volunteer.due + ' · ' + remaining(task.deadline, now)}</p>
 }
 
-function Card({ task, copy, detail }: { task: Task; copy: Copy; detail?: Context }) {
+function Card({ task, copy, detail, pickupRecorded }: {
+  task: Task; copy: Copy; detail?: Context; pickupRecorded: boolean
+}) {
+  const now = useClock(!!detail || task.kind === 'meals')
+  const unsafe = unsafeMeal(task, pickupRecorded, now)
   const t = copy.volunteer
   const assigned = detail && task.volunteer_id === detail.owner
   return <article className="donation-card">
     <small>{task.task_id} · {t.states[task.status]}</small>
     <h2>{t.kinds[task.kind]} · {task.qty}</h2>
+    {unsafe && <p className="unsafe-meal" role="alert">{t.unsafe}</p>}
     {task.item_type && <strong>{copy.donation.photo.types[task.item_type]} {task.size && copy.donation.assessment.sizes[task.size]}</strong>}
     <p>{copy.food.deadline} · {displayTime(task.deadline)}</p>
     {task.safe_until && <p>{copy.food.safe} · {displayTime(task.safe_until)}</p>}
     {task.status === 'offered' && <p>{t.offer}</p>}
-    {detail && ['offered','claimed','picked'].includes(task.status) && <Deadline copy={copy} task={task} />}
+    {detail && ['offered','claimed','picked'].includes(task.status) && <Deadline now={now} copy={copy} task={task} />}
     {detail && <p>{t.private}</p>}
     <ol className="stops">
       {(['pickup', 'drop'] as const).map(k => <li key={k}>
@@ -85,7 +96,7 @@ function Card({ task, copy, detail }: { task: Task; copy: Copy; detail?: Context
       {task.item_codes.length > 0 && <p>{task.item_codes.join(', ')}</p>}
       <h3>{t.why}</h3><p>{task.explanation}</p>
       {task.outcome && <p>{t.outcomes[task.outcome]}</p>}
-      <Actions {...detail} />
+      {!unsafe && <Actions {...detail} />}
     </> : <Link className="donate-link" to={'/volunteer/' + task.task_id}>{t.details} · {task.task_id}</Link>}
   </article>
 }
@@ -107,6 +118,19 @@ function Board({ copy, client, owner }: { copy: Copy; client: Client; owner: str
     return [...old.filter(task => task.task_id !== next.task_id), next]
   }), [])
   const queue = useQueue(owner, client, update)
+  // An expired task has no pickup timestamp. Retain observed custody only
+  // for this board session, including a locally confirmed offline pickup.
+  const [picked, remember] = useState<Set<string>>(() => new Set())
+  useEffect(() => {
+    const ids = tasks.filter(task => task.kind === 'meals' && task.volunteer_id === owner &&
+      task.status === 'picked').map(task => task.task_id)
+    for (const row of queue.rows) {
+      if (row.action === 'deliver') ids.push(row.task)
+    }
+    if (ids.some(id => !picked.has(id))) remember(new Set([...picked, ...ids]))
+  }, [tasks, owner, picked, queue.rows])
+  const recorded = (task: Task) => task.volunteer_id === owner && (picked.has(task.task_id) ||
+    queue.rows.some(row => row.task === task.task_id && row.action === 'pickup'))
   useEffect(() => {
     const controller = new AbortController()
     let revision = 0
@@ -163,7 +187,7 @@ function Board({ copy, client, owner }: { copy: Copy; client: Client; owner: str
     {notice && <p role={notice === 'released' || notice === 'declined' ? 'status' : 'alert'}>{t[notice]}</p>}
     {loading ? <p role="status">{copy.food.loading}</p> : error !== undefined ?
       <p role="alert">{t[problem(error)]}</p> : taskId ? current ?
-        <Card key={current.task_id} task={current} copy={copy} detail={{ task: current, copy, owner, client, queue, message, update }} />
+        <Card pickupRecorded={recorded(current)} key={current.task_id} task={current} copy={copy} detail={{ task: current, copy, owner, client, queue, message, update }} />
         : <p role="alert">{t.missing}</p> : <>
       <div className="filter-bar">
         <label>{copy.food.state}<select value={filter} onChange={e => filterBy(e.target.value)}>
@@ -178,7 +202,7 @@ function Board({ copy, client, owner }: { copy: Copy; client: Client; owner: str
         </select></label>
       </div>
       {!visible.length && <Notice>{copy.food.empty}</Notice>}
-      <div className="task-grid">{visible.map(task => <Card task={task} key={task.task_id} copy={copy} />)}</div>
+      <div className="task-grid">{visible.map(task => <Card pickupRecorded={recorded(task)} task={task} key={task.task_id} copy={copy} />)}</div>
     </>}
   </>
 }

@@ -183,3 +183,12 @@ p[role=status], .review-note, .notification { color: var(--forest); background: 
   .records th:first-child { width: auto; }
   .records td span { display: block; font-size: .8rem; color: var(--muted); }
 }
+
+.staff-login { max-width: 31rem; margin: 28px auto; border-top: 5px solid var(--leaf); }
+.staff-login h2 { margin: 14px 0; font: 600 1.7rem Lora, Devanagari, serif; }
+.staff-login .password-row { display: flex; gap: 8px; align-items: center; }
+.password-row input { margin: 0; min-width: 0; }
+.staff-login .primary { width: 100%; margin-top: 18px; }
+.staff-login details { margin-top: 20px; border-top: 1px solid var(--line); }
+.staff-login summary, .assistant summary { cursor: pointer; padding: 14px 0; font-weight: 700; }
+.staff-login summary:focus-visible, .assistant summary:focus-visible { outline: 3px solid var(--leaf); }

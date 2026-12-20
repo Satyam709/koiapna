@@ -116,9 +116,12 @@ for no needs and `conflict` for an invalid scan transition. Clear with
 `localStorage.removeItem('mock:food')`. Food offers and voice transcripts are
 fixed examples. No local safety, transcription or matching service runs.
 
-Live staff screens need a Cognito bearer token. Until a sign-in provider is
-integrated, enter an existing access token only on a trusted deployment using
-a trusted API base. The token stays in component memory and is cleared on exit.
+Live staff screens use a Cognito ID token held in memory until exit. Set
+VITE_COGNITO_REGION and VITE_COGNITO_CLIENT_ID from the shared region and
+WebClientId for USER_PASSWORD_AUTH with the public web client. Only a
+completed sign-in is accepted. MFA and password-change challenges require
+external completion. No automatic token refresh. Existing ID tokens may be
+entered manually only with a trusted deployment and trusted API base.
 Use fictional tokens only with local Prism. For local verification, run
 `npx @stoplight/prism-cli mock ../contracts/openapi.yaml -p 4010` from web
 and start Vite with `VITE_API=live VITE_API_URL=http://127.0.0.1:4010 npm run dev`.
@@ -195,3 +198,41 @@ MSW uses fixtures only and does not reset real data. Try
 `forbidden`, `volunteer`, `conflict`, `not-demo` or `running`.
 Clear with `localStorage.removeItem('mock:console')`. No private snapshot or
 subscription payload is persisted in browser storage or a public PWA cache.
+
+## Release checklist
+
+1. Review the PR against current main, including any overlapping token label,
+   PWA test and README edits. GitHub Actions runs on PRs and pushes to main.
+   Check contracts, infra lint, Python folder jobs and web. The web job uses
+   Node 20 and `make -C web test` (npm ci, npm test, npm run build).
+   Check branch protection in GitHub for the enforced subset.
+2. In Amplify Hosting verify the connected repository, intended branch,
+   automatic build setting and stage overrides. There is no versioned Amplify
+   build spec here. Keep the full checkout (including contracts), run
+   `cd web && npm ci && npm run build` from the repo root with Node 20.19+
+   or 22.12+, publish web/dist, and verify SPA rewrites for deep links
+   without rewriting assets or API requests.
+3. Supply VITE_API_URL from core ApiUrl including stage (omit only with
+   same-origin API routing). Production always uses live transport.
+   Supply the four public map/feed settings documented above together
+   from the same shared stage. Use the browser-restricted Location key
+   value, never its ARN, an AppSync key, an AWS secret or a user token.
+   Confirm resource, action and allowed origin restrictions with the owner.
+   Use the standard matching AppSync regional endpoints, without query
+   strings. Check the build log for configured map and live feed. A missing
+   or invalid pair keeps list or polling mode. Changing settings requires
+   a rebuild. All VITE_ inputs are public.
+4. Obtain approval before push, merge or deployment. If automatic builds
+   are enabled for the target branch monitor its job after merge. Otherwise
+   the owner must trigger a build for the approved revision. Verify the
+   revision and stage, reload with the new worker and check both languages,
+   public reads, staff roles, map tiles, subscription acknowledgement and
+   an existing incoming event. Check API CORS and any CSP for HTTPS, WSS,
+   map workers and Cognito. Avoid recording tokens, request contents or keys.
+
+For AI-7 set VITE_AGENT_ASK_URL to the full AgentAskUrl output of the
+matching agent stack (regional HTTPS API Gateway URL ending in /agent/ask).
+This separate service is documented in services/ai/README.md on main.
+Only the current question and staff authorization are sent, never the
+dashboard or history. The last 20 exchanges stay in component memory.
+Without this URL or in mock mode the panel shows an unavailable message.

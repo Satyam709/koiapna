@@ -1,3 +1,4 @@
+import { settings } from './settings'
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { mockMode } from '../lib/api'
 import type { Client } from './api'
@@ -34,7 +35,7 @@ export function useOperations(client: Client, token: string) {
   useEffect(() => {
     if (denied) return
     void refresh()
-    const close = subscribe(import.meta.env.VITE_APPSYNC_GRAPHQL_URL || '', import.meta.env.VITE_APPSYNC_REALTIME_URL || '',
+    const close = subscribe(settings.feed?.graphql || '', settings.feed?.realtime || '',
       mockMode ? '' : token, state => {
         setConnection(state)
         if (state === 'connected') void refresh()

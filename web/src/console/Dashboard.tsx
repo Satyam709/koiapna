@@ -1,3 +1,4 @@
+import { Assistant } from './Assistant'
 import { Badge, Button, Icon, Panel, Notice, Field } from '../ui/Kit'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, NavLink, useParams } from 'react-router'
@@ -61,6 +62,7 @@ function Operations({ copy, client, token }: { copy: Copy; client: Client; token
     </div>
     {error !== undefined && <p role="alert">{denied ? t.denied : copy.food.failed}</p>}
     {!denied && state && <>
+      <Assistant copy={copy} token={token} />
       <div className="alerts" aria-live="polite" aria-relevant="additions">
         {state.tasks.filter(row => row.status === 'escalated').map(row =>
           <Link key={row.task_id} to={'/coordinator/tasks/' + row.task_id}>{copy.volunteer.states.escalated} · {row.task_id}</Link>)}

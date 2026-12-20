@@ -45,7 +45,7 @@ function storage(scope: string): Store {
 export type SyncResult = {
   task?: Task
   id?: string
-  failure?: 'changed' | 'kit' | 'claimed' | 'missing' | 'auth' | 'invalid' | 'network' | 'limited' | 'unconfirmed'
+  failure?: 'unsafe' | 'changed' | 'kit' | 'claimed' | 'missing' | 'auth' | 'invalid' | 'network' | 'limited' | 'unconfirmed'
 }
 
 export function problem(status: number, code?: string): NonNullable<SyncResult['failure']> {
@@ -101,6 +101,9 @@ export function offlineQueue(owner: string, client: Pick<Client, 'action'>, test
       if (signal.aborted) break
       const { data, response, error } = result
       if (!data) {
+        // Only a refused delivery establishes that the food is in hand.
+        // Pickup can also return TOO_LATE based on predicted travel time.
+        if (action === 'deliver' && error?.error?.code === 'TOO_LATE') return { id, failure: 'unsafe' }
         const failure = problem(response.status, error?.error?.code)
         if (response.status === 409 || response.status === 404) {
           await discard(key)
