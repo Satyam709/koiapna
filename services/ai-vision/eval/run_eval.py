@@ -17,12 +17,14 @@ import sys
 import time
 from pathlib import Path
 
+import boto3
+
 sys.path[:0] = [str(Path(__file__).resolve().parents[1]), str(Path(__file__).resolve().parents[3] / "contracts")]
 
-from garmahat_vision import blur, images  # noqa: E402
+from garmahat_vision import images  # noqa: E402
 from garmahat_vision.blur import BlurUnavailable, blur_faces  # noqa: E402
 from garmahat_vision.item_check import assess_item  # noqa: E402
-from garmahat_vision.item_rules import decide_item  # noqa: E402
+from garmahat_vision.item_rules import decide_item, unseen  # noqa: E402
 from garmahat_vision.risk_rules import score_risk  # noqa: E402
 from garmahat_vision.triage import assess_person  # noqa: E402
 
@@ -45,8 +47,9 @@ def eval_items(folder: Path) -> bool:
     for r in labelled:
         t0 = time.perf_counter()
         img = images.load((folder / r["file"]).read_bytes())
-        facts = None if images.is_blank(img) else assess_item(images.to_jpeg(img))
-        decision = decide_item(facts).decision
+        blank = images.is_blank(img)
+        facts = None if blank else assess_item(images.to_jpeg(img))
+        decision = (unseen() if blank else decide_item(facts)).decision  # as handlers/item_check.py does
         latencies.append(time.perf_counter() - t0)
         if decision == r["decision"]:
             agree += 1
@@ -65,7 +68,7 @@ def eval_items(folder: Path) -> bool:
 
 
 def eval_triage(folder: Path) -> bool:
-    rek = blur.client()
+    rek = boto3.client("rekognition")  # an independent check: never the detector that did the blurring
     faces_total, faces_left, children, children_low, latencies, failures = 0, 0, 0, 0, [], []
     for r in rows(folder):
         raw = (folder / r["file"]).read_bytes()
@@ -78,7 +81,6 @@ def eval_triage(folder: Path) -> bool:
         facts = assess_person(images.to_jpeg(images.load(raw)))
         result = score_risk(facts, temp_c=6, wind_kmh=10, hour_ist=23)  # a mild night: risk must come from facts
         latencies.append(time.perf_counter() - t0)
-        # Gemini gives no confidence score: every face it still finds counts.
         again = [f for f in rek.detect_faces(Image={"Bytes": blurred})["FaceDetails"] if f.get("Confidence", 100) > 90]
         faces_total += int(r["faces"])
         faces_left += len(again)

@@ -58,11 +58,11 @@ def ask(post: FakePost, schema: dict[str, Any] | None = None, **kw: Any) -> dict
 def test_provider_can_be_openrouter(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("OPENROUTER_API_KEY_PARAM", "/garmahat/openrouter_api_key")
     assert (provider(), embed_provider()) == ("openrouter", "openrouter")
-    monkeypatch.setenv("GEMINI_API_KEY", "k")  # a stage that has both keys keeps its current provider
-    assert (provider(), embed_provider()) == ("gemini", "gemini")
-    monkeypatch.setenv("AI_PROVIDER", "openrouter")
-    monkeypatch.setenv("EMBED_PROVIDER", "openrouter")
+    monkeypatch.setenv("GEMINI_API_KEY", "k")  # with both keys, OpenRouter is the default
     assert (provider(), embed_provider()) == ("openrouter", "openrouter")
+    monkeypatch.setenv("AI_PROVIDER", "gemini")  # Gemini stays available as the backup
+    monkeypatch.setenv("EMBED_PROVIDER", "gemini")
+    assert (provider(), embed_provider()) == ("gemini", "gemini")
 
 
 def test_sends_key_in_header_and_refuses_hosts_that_keep_data() -> None:

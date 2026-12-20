@@ -4,7 +4,7 @@ STAGE ?= dev
 REGION ?= ap-southeast-2
 SAM ?= sam
 
-.PHONY: venv test lint gen mock deploy-shared lint-infra
+.PHONY: venv test lint gen mock deploy-shared deploy-dashboard lint-infra
 
 venv:                       ## one shared dev virtualenv at .venv with the contracts installed
 	python3.12 -m venv .venv
@@ -25,7 +25,12 @@ mock:                       ## Prism mock of the API on :4010 (for web and sim)
 	$(MAKE) -C contracts mock
 
 lint-infra:
-	.venv/bin/cfn-lint --ignore-checks W3002 -- infra/shared.yaml services/core/template.yaml services/ai/template.yaml services/ai-vision/template.yaml
+	.venv/bin/cfn-lint --ignore-checks W3002 -- infra/shared.yaml infra/dashboard.yaml services/core/template.yaml services/ai/template.yaml services/ai-vision/template.yaml
+
+deploy-dashboard:           ## deploy the garmahat-night-$(STAGE) CloudWatch dashboard and invariant alarms (OPS-5)
+	$(SAM) deploy --template-file infra/dashboard.yaml --stack-name garmahat-dashboard-$(STAGE) \
+	  --region $(REGION) --resolve-s3 --no-fail-on-empty-changeset \
+	  --parameter-overrides Stage=$(STAGE)
 
 deploy-shared:              ## deploy garmahat-shared-$(STAGE) (needs AWS credentials)
 	$(SAM) deploy --template-file infra/shared.yaml --stack-name garmahat-shared-$(STAGE) \
