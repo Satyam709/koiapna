@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 
 from garmahat_sim.local import run_local
@@ -53,3 +55,37 @@ def test_reports_send_their_street_photo_and_item_checks_the_blanket(monkeypatch
     assert street == expected
     assert hashlib.sha256(transport.PHOTO).hexdigest() not in street  # no report sends the blanket photo
     assert sum(p == "True" for p, _ in sent) == len(scenario.donations)
+
+
+def test_food_that_goes_unsafe_on_the_van_is_expired_not_an_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    """TODO.md contract gap: core moves a picked food task to expired when its safe-until passes on the van.
+    The replay treats that as a normal end: no error, no delivery, and the invariants still hold."""
+    from garmahat_contracts.models import Task
+    from garmahat_core import tasks
+    from garmahat_core.db import Repo
+
+    from garmahat_sim import local
+
+    expired: list[str] = []
+    real_advance = local.VirtualClock.advance
+
+    def advance(self: local.VirtualClock, minutes: int) -> None:
+        real_advance(self, minutes)
+        if not expired:  # the first meals task on a van goes unsafe (as sweep.expire_tasks does after safe_until)
+            picked = [t for t in self.repo.scan(Task) if t.kind == "meals" and t.status == "picked"]
+            if picked:
+                expired.append(picked[0].task_id)
+                tasks.expire(self.repo, picked[0].task_id, "food went unsafe on the van")
+
+    monkeypatch.setattr(local.VirtualClock, "advance", advance)
+    final: dict[str, Any] = {}
+
+    def after(repo: Repo) -> None:
+        final["status"] = repo.get(Task, expired[0]).status.value
+
+    result = run_local(generate(42, "mini"), log=lambda _: None, after=after)
+    assert expired, "no meals task was ever picked up in the mini night"
+    assert final["status"] == "expired"
+    assert len(result.expired_on_van) == 1 and result.expired_on_van[0].startswith("meals:")
+    assert result.errors == [] and result.invariants.all_hold(), (result.errors, result.line())
+    assert result.invariants.expired_food_delivered == 0
