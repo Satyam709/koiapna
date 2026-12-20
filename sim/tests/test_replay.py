@@ -89,3 +89,32 @@ def test_food_that_goes_unsafe_on_the_van_is_expired_not_an_error(monkeypatch: p
     assert len(result.expired_on_van) == 1 and result.expired_on_van[0].startswith("meals:")
     assert result.errors == [] and result.invariants.all_hold(), (result.errors, result.line())
     assert result.invariants.expired_food_delivered == 0
+
+
+def test_the_desk_reviews_possible_duplicates(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Core's fallback frees an unreviewed duplicate after 10 REAL minutes. At 20x that is longer than the night,
+    so on the demo stage only the desk can close one. With the fallback off, the night must still end clean."""
+    from garmahat_contracts.models import Case
+    from garmahat_core import sweep
+    from garmahat_core.db import Repo
+
+    monkeypatch.setattr(sweep, "review_duplicates", lambda repo: None)
+    scenario = generate(42, "mini")
+    first = scenario.reports[0]
+    again = first.model_copy(
+        update={"key": "rep_again", "t": first.t + 1, "lat": first.lat + 0.0002, "repeat_of": first.key}
+    )
+    other = first.model_copy(update={"key": "rep_other", "t": first.t + 1, "lat": first.lat + 0.0009})  # 100 m away
+    scenario = scenario.model_copy(update={"reports": sorted([*scenario.reports, again, other], key=lambda r: r.t)})
+    cases: dict[str, Case] = {}
+
+    def after(repo: Repo) -> None:
+        cases.update({c.case_id: c for c in repo.scan(Case)})
+
+    result = run_local(scenario, log=lambda _: None, after=after, dedup="ai_dedup_possible.json")
+    assert result.invariants.unresolved == 0, [c.status.value for c in cases.values()]
+    assert result.passed, result.errors
+    spot = {(round(c.lat, 6), round(c.lng, 6)): c for c in cases.values()}
+    original, repeat, stranger = (spot[(round(r.lat, 6), round(r.lng, 6))] for r in (first, again, other))
+    assert repeat.merged_into == original.case_id
+    assert stranger.merged_into is None and stranger.outcome is not None  # a wrong merge would hide a person

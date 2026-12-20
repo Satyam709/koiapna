@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import base64
 import json
+import time
+import uuid
 from dataclasses import dataclass
 from pathlib import Path
 from types import SimpleNamespace
@@ -81,6 +83,11 @@ LOGINS = {
 }
 
 
+# The account runs 10 Lambdas at once. Over that, API Gateway answers 500 or 429 without running anything.
+BUSY = {0, 429, 500, 502, 503, 504}
+RETRY_AFTER_S = (0.5, 1.0, 2.0)
+
+
 class Http:
     """The deployed API with real Cognito logins (the seeded test users).
 
@@ -142,19 +149,23 @@ class Http:
             head = '--replayb\r\nContent-Disposition: form-data; name="image"; filename="p.jpg"\r\n'
             head += "Content-Type: image/jpeg\r\n\r\n"
             data = "".join(parts).encode() + head.encode() + photo_bytes(photo) + b"\r\n--replayb--\r\n"
-        if key:
-            headers["Idempotency-Key"] = key
+        if key or method == "POST":  # always a key, so a retry can never act twice
+            headers["Idempotency-Key"] = key or uuid.uuid4().hex
         if who:
             headers["Authorization"] = self.token(who)
         url = self.base_url + path + (f"?{parse.urlencode(query)}" if query else "")
-        req = request.Request(url, data=data, method=method, headers=headers)
-        try:
-            with request.urlopen(req, timeout=29) as resp:
-                raw, status = resp.read(), resp.status
-        except error.HTTPError as exc:
-            raw, status = exc.read(), exc.code
-        except (error.URLError, TimeoutError) as exc:
-            return Reply(0, {"error": {"code": "NETWORK", "message": str(exc)}})
+        for pause in (*RETRY_AFTER_S, None):
+            req = request.Request(url, data=data, method=method, headers=headers)
+            try:
+                with request.urlopen(req, timeout=29) as resp:
+                    raw, status = resp.read(), resp.status
+            except error.HTTPError as exc:
+                raw, status = exc.read(), exc.code
+            except (error.URLError, TimeoutError) as exc:
+                raw, status = json.dumps({"error": {"code": "NETWORK", "message": str(exc)}}).encode(), 0
+            if status not in BUSY or pause is None:
+                break
+            time.sleep(pause)
         try:
             parsed = json.loads(raw) if raw else None
         except ValueError:
