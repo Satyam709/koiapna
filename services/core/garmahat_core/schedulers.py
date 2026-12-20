@@ -5,7 +5,7 @@
 - night_watch      every 5 minutes: "did help arrive?" 60 min after outreach is dispatched, and a
                    "still needed?" alert when a need crosses 3 hours without an update. Each fires
                    once, as the case or need crosses the mark inside the 5-minute window, so no
-                   extra state is needed
+                   extra state is needed. It also sends the DoubleClaims metric, 0 included
 - morning_report   07:00 IST: last night's metrics, written up by AI-5 (template if it is down)
 
 Each job is a plain function with its dependencies passed in, plus a thin Lambda entry point.
@@ -31,7 +31,7 @@ from garmahat_contracts.rules import (
     night_window,
 )
 
-from . import clock, config, deps, metrics, notify
+from . import clock, config, deps, invariants, metrics, notify, telemetry
 from .ai_client import AiClient, AiUnavailable
 from .db import Repo
 from .matcher import age_hours
@@ -144,6 +144,17 @@ def stale_needs(repo: Repo, now: datetime) -> list[str]:
     return crossed
 
 
+# --------------------------------------------------------------------------- double claims
+def double_claims(repo: Repo, now: datetime) -> int:
+    """Send the double claims of the last window to CloudWatch. Only new ones: the dashboard adds them up."""
+    since = now - WINDOW
+    events = [e for night in {night_of(since), night_of(now)} for e in metrics.events_for_night(repo, night)]
+    before = invariants.double_claims(e for e in events if e.ts <= since)
+    new = invariants.double_claims(e for e in events if e.ts <= now) - before
+    telemetry.emit("DoubleClaims", new)
+    return new
+
+
 # --------------------------------------------------------------------------- morning report
 def morning_report(repo: Repo, ai: AiClient, now: datetime) -> tuple[str, bool]:
     """Returns (text sent, whether the AI writer was used)."""
@@ -188,7 +199,11 @@ def cold_night_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
 
 def night_watch_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
     repo, now = deps.get().repo, clock.now()
-    return {"followups": follow_ups(repo, now, config.env("APP_URL")), "stale_needs": stale_needs(repo, now)}
+    return {
+        "followups": follow_ups(repo, now, config.env("APP_URL")),
+        "stale_needs": stale_needs(repo, now),
+        "double_claims": double_claims(repo, now),
+    }
 
 
 def morning_report_handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
