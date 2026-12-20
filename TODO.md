@@ -1,5 +1,8 @@
 # TODO
 
+## Before submission
+- [ ] Decide whether to rename the project: other repos already use "Garmahat". The name appears in about 115 files, the Python packages and every AWS resource. Cheapest option: change only the public name (web app, README, docs, diagram) and keep the internal names.
+
 ## Food safety
 - [ ] Check the safe times against FSSAI Schedule 1, then update `WINDOWS` in `services/core/garmahat_core/food.py`. Placeholders now: hot 4 h, room temperature 2 h, chilled 12 h. Don't claim FSSAI compliance until this is done.
 
@@ -18,7 +21,9 @@
 - [ ] Put team phones on the SMS allow-list and verify them in the SNS sandbox (`PARAMS="SmsAllowList=..."` on `deploy-shared`). Nothing is sent until then.
 - [ ] Verify an SES sender, then redeploy core with `SenderEmail=...`. Donor emails are skipped until then.
 - [x] Switch core to `AiMode=live`. To go back: `make -C services/core deploy STAGE=dev PARAMS="AiMode=fake"`.
-- [ ] Load the real shelter seed (Aditya, OPS-2) instead of the fixtures.
+- [ ] Redeploy dev for the 20 Dec fixes: the assistant (`make -C services/ai deploy-agent`, #12), core (`make -C services/core deploy`, `AiMode=live`) and then the dashboard (`make deploy-dashboard`, both #30).
+- [ ] Load the real shelter seed (`make -C data seed ENV=dev`, #29) instead of the fixtures. It overwrites the orgs, stock, vans and needs on dev, so agree on a time first.
+- [ ] Check the 20 shelter pins by hand and fill in `data/CREDITS.md` before seeding the `demo` stage.
 - [ ] Deploy the `demo` stage: `TimeScale=20 WeatherTempC=4 AiMode=cache`.
 
 ## Replay without live AI (#13)
