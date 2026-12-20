@@ -23,6 +23,22 @@ function Workspace({ copy, page, token }: Props & { token: string }) {
   return <Screen copy={copy} client={client} sites={resource.data} />
 }
 
+function StaffWorkspace(props: Props & { token: string }) {
+  const { token, copy, page } = props
+  const { resource, retry } = useLoad(useCallback((signal: AbortSignal) =>
+    api.get('/me', { headers: { Authorization: 'Bearer ' + token }, signal }), [token]))
+  if (resource.status === 'loading') return <Notice>{copy.food.loading}</Notice>
+  if (resource.status !== 'ready') return <>
+    <Notice error>{[401, 403].includes(resource.httpStatus ?? 0) ? copy.food.auth : copy.food.failed}</Notice>
+    <button onClick={retry}>{copy.retry}</button>
+  </>
+  const role = resource.data.role
+  if (!['org', 'coordinator', 'admin'].includes(role) && !(page === 'scan' && role === 'volunteer')) {
+    return <Notice error>{copy.food.auth}</Notice>
+  }
+  return <Workspace {...props} />
+}
+
 export function Rescue(props: Props) {
   const { copy, page } = props
   return <main className="donation rescue">
@@ -34,6 +50,7 @@ export function Rescue(props: Props) {
     </nav>
     {mockMode && <Badge>{copy.mock}</Badge>}
     <h1>{copy.food[page]}</h1>
-    {page === 'title' ? <OfferPage copy={copy} /> : <StaffAccess key={page} copy={copy}>{token => <Workspace {...props} token={token} />}</StaffAccess>}
+    {page === 'title' ? <OfferPage copy={copy} /> : <StaffAccess key={page} copy={copy}>{token => mockMode
+      ? <Workspace {...props} token={token} /> : <StaffWorkspace {...props} token={token} />}</StaffAccess>}
   </main>
 }

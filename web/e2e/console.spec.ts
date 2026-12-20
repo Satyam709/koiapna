@@ -174,3 +174,13 @@ test('replay recovers from demo restriction and links to an existing replay',asy
   await page.getByRole('link',{name:'Replay progress'}).click()
   await expect(page.getByRole('progressbar')).toBeVisible()
 })
+
+test('assistant opens by keyboard without sending mock data and switches languages', async ({ page }) => {
+  await page.goto('/coordinator')
+  await page.locator('.assistant summary').press('Enter')
+  await expect(page.locator('.assistant')).toContainText('unavailable in this environment')
+  await expect(page.locator('.assistant input')).toHaveCount(0)
+  await button(page, 'हिन्दी').click()
+  await expect(page.locator('.assistant')).toContainText('यहाँ सहायक उपलब्ध नहीं है')
+  await width(page)
+})
