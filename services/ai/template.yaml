@@ -12,21 +12,29 @@ Parameters:
   AiMode:
     Type: String
     Default: live
-    AllowedValues: [live, cache]
-    Description: cache = read the replay AI cache first (demo stage)
+    AllowedValues: [live, record, cache]
+    Description: record = save what the AI answers for the replay; cache = saved answers only, no live AI call (demo)
   AiProvider:
     Type: String
-    Default: gemini
-    AllowedValues: [gemini, bedrock, rules]
+    Default: openrouter
+    AllowedValues: [gemini, openrouter, bedrock, rules]
     Description: model for text and photos; bedrock once the account has Bedrock access
   EmbedProvider:
     Type: String
-    Default: gemini
-    AllowedValues: [gemini, titan, none]
+    Default: openrouter
+    AllowedValues: [gemini, openrouter, titan, none]
   GeminiKeyParam:
     Type: String
     Default: /garmahat/gemini_api_key
     Description: SSM SecureString with the Google AI Studio key (created outside git)
+  OpenRouterKeyParam:
+    Type: String
+    Default: /garmahat/openrouter_api_key
+    Description: SSM SecureString with the OpenRouter key (created outside git)
+  OpenRouterModels:
+    Type: String
+    Default: mistralai/mistral-5-nano,google/gemini-3.5-flash-lite
+    Description: models for text and photo descriptions, tried in order (comma-separated)
   VectorBucket:
     Type: String
     Default: ""
@@ -48,6 +56,8 @@ Globals:
         AI_PROVIDER: !Ref AiProvider
         EMBED_PROVIDER: !Ref EmbedProvider
         GEMINI_API_KEY_PARAM: !Ref GeminiKeyParam
+        OPENROUTER_API_KEY_PARAM: !Ref OpenRouterKeyParam
+        OPENROUTER_MODELS: !Ref OpenRouterModels
         RAW_BUCKET: !ImportValue { "Fn::Sub": "garmahat-${Stage}-RawBucket" }
         MEDIA_BUCKET: !ImportValue { "Fn::Sub": "garmahat-${Stage}-MediaBucket" }
         CACHE_BUCKET: !ImportValue { "Fn::Sub": "garmahat-${Stage}-CacheBucket" }
@@ -62,7 +72,9 @@ Resources:
         Statement:
           - Effect: Allow
             Action: [ssm:GetParameter]
-            Resource: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${GeminiKeyParam}
+            Resource:
+              - !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${GeminiKeyParam}
+              - !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${OpenRouterKeyParam}
           - Effect: Allow
             Action: [kms:Decrypt]
             Resource: "*"
@@ -75,7 +87,7 @@ Resources:
               - !Sub arn:aws:bedrock:${AWS::Region}::foundation-model/amazon.nova-*
               - !Sub arn:aws:bedrock:${AWS::Region}::foundation-model/amazon.titan-embed-image-v1
           - Effect: Allow
-            Action: [s3:GetObject]
+            Action: [s3:GetObject, s3:PutObject]  # the replay cache; PutObject is for AiMode=record
             Resource:
               - !Sub
                 - arn:aws:s3:::${Bucket}/*

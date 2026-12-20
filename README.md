@@ -56,7 +56,8 @@ Screenshots use fictional sample data.
 ```
 contracts/   shared models, OpenAPI, events, fixtures      (all)   ← ready: start at contracts/README.md
 services/core/   API + engine                            (Satyam; CORE-8 Venkatesh) ← deployed to dev: services/core/README.md
-services/ai/     AI Lambdas + eval sets                  (Aditya, Venkatesh)
+services/ai/     AI Lambdas: language, voice, dedup, assistant (Venkatesh) ← deployed to dev: services/ai/README.md
+services/ai-vision/  AI Lambdas: item check, triage, blur (Aditya) ← deployed to dev: services/ai-vision/README.md
 web/             PWA + coordinator console               (Jayant) ← deployed to dev: web/README.md
 infra/           shared SAM stack, CI                     (Satyam) ← deployed to dev (ap-southeast-2)
 data/            DUSIB snapshot + seed                    (Aditya)

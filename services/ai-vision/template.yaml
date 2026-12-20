@@ -1,0 +1,164 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  garmahat-ai (Aditya's functions: item check, triage and blur; contracts in garmahat_contracts/ai.py). Venkatesh adds his own
+  functions as separate resources; nobody edits the other's handlers.
+
+Parameters:
+  Suffix:
+    Type: String
+    Default: ""
+    Description: Appended to function names so per-person dev stacks don't collide (e.g. -aditya).
+  RawBucket:
+    Type: String
+    Description: Shared raw-upload bucket (1-day expiry), from the garmahat-shared stack.
+  MediaBucket:
+    Type: String
+    Description: Shared bucket for blurred images.
+  CacheBucket:
+    Type: String
+    Description: Shared replay-cache bucket (entries at <kind>/<sha256>.json, see garmahat_vision/cache.py).
+  AiMode:
+    Type: String
+    Default: live
+    AllowedValues: [live, record, cache]
+  NovaModelId:
+    Type: String
+    Default: apac.amazon.nova-lite-v1:0
+  AiProvider:
+    Type: String
+    Default: openrouter
+    AllowedValues: [bedrock, gemini, openrouter]
+    Description: openrouter is the team default. gemini is the backup; bedrock = Nova and Rekognition, once available.
+  GeminiModel:
+    Type: String
+    Default: gemini-3.5-flash-lite
+  GeminiKeyParam:
+    Type: String
+    Default: /garmahat/gemini_api_key
+    AllowedPattern: ^/[A-Za-z0-9_.\-/]+$  # fails loudly if Git Bash turned it into C:/Program Files/...
+    Description: SSM SecureString holding the Gemini key(s), read at cold start (only for AiProvider=gemini).
+  OpenRouterKeyParam:
+    Type: String
+    Default: /garmahat/openrouter_api_key
+    AllowedPattern: ^/[A-Za-z0-9_.\-/]+$
+    Description: SSM SecureString holding the OpenRouter key (only for AiProvider=openrouter).
+  OpenRouterModels:
+    Type: String
+    Default: google/gemini-3.5-flash-lite,openai/gpt-6-luna
+    Description: Models for photo facts, tried in order (comma-separated). Cheaper ones are fine here.
+  OpenRouterFaceModels:
+    Type: String
+    Default: google/gemini-3.5-flash-lite
+    Description: Models that find faces for the blur. Run make test-live before changing this.
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Architectures: [x86_64]
+    CodeUri: .
+    MemorySize: 1024
+    Timeout: 28
+    Environment:
+      Variables:
+        RAW_BUCKET: !Ref RawBucket
+        MEDIA_BUCKET: !Ref MediaBucket
+        CACHE_BUCKET: !Ref CacheBucket
+        AI_MODE: !Ref AiMode
+        NOVA_MODEL_ID: !Ref NovaModelId
+        AI_PROVIDER: !Ref AiProvider
+        GEMINI_MODEL: !Ref GeminiModel
+        GEMINI_API_KEY_PARAM: !Ref GeminiKeyParam
+        OPENROUTER_API_KEY_PARAM: !Ref OpenRouterKeyParam
+        OPENROUTER_MODELS: !Ref OpenRouterModels
+        OPENROUTER_FACE_MODELS: !Ref OpenRouterFaceModels
+
+Resources:
+  ItemCheckFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub garmahat-ai-item-check${Suffix}
+      Handler: handlers.item_check.handler
+      Policies:
+        - S3ReadPolicy: { BucketName: !Ref RawBucket }
+        - S3CrudPolicy: { BucketName: !Ref CacheBucket }
+        - Statement:
+            - Effect: Allow
+              Action: bedrock:InvokeModel
+              Resource:
+                - !Sub arn:aws:bedrock:*::foundation-model/amazon.nova-lite-v1:0
+                - !Sub arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${NovaModelId}
+            - Effect: Allow
+              Action: ssm:GetParameter
+              Resource:
+                - !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${GeminiKeyParam}
+                - !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${OpenRouterKeyParam}
+            - Effect: Allow
+              Action: kms:Decrypt
+              Resource: "*"
+              Condition:
+                StringEquals:
+                  kms:ViaService: !Sub ssm.${AWS::Region}.amazonaws.com
+
+  TriageFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub garmahat-ai-triage${Suffix}
+      Handler: handlers.triage.handler
+      Policies:
+        - S3ReadPolicy: { BucketName: !Ref RawBucket }
+        - S3WritePolicy: { BucketName: !Ref MediaBucket }
+        - S3CrudPolicy: { BucketName: !Ref CacheBucket }
+        - Statement:
+            - Effect: Allow
+              Action: rekognition:DetectFaces
+              Resource: "*"
+            - Effect: Allow
+              Action: bedrock:InvokeModel
+              Resource:
+                - !Sub arn:aws:bedrock:*::foundation-model/amazon.nova-lite-v1:0
+                - !Sub arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${NovaModelId}
+            - Effect: Allow
+              Action: ssm:GetParameter
+              Resource:
+                - !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${GeminiKeyParam}
+                - !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${OpenRouterKeyParam}
+            - Effect: Allow
+              Action: kms:Decrypt
+              Resource: "*"
+              Condition:
+                StringEquals:
+                  kms:ViaService: !Sub ssm.${AWS::Region}.amazonaws.com
+
+  BlurFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub garmahat-ai-blur${Suffix}
+      Handler: handlers.blur.handler
+      Policies:
+        - S3ReadPolicy: { BucketName: !Ref RawBucket }
+        - S3WritePolicy: { BucketName: !Ref MediaBucket }
+        - S3CrudPolicy: { BucketName: !Ref CacheBucket }
+        - Statement:
+            - Effect: Allow
+              Action: rekognition:DetectFaces
+              Resource: "*"
+            - Effect: Allow
+              Action: ssm:GetParameter
+              Resource:
+                - !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${GeminiKeyParam}
+                - !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter${OpenRouterKeyParam}
+            - Effect: Allow
+              Action: kms:Decrypt
+              Resource: "*"
+              Condition:
+                StringEquals:
+                  kms:ViaService: !Sub ssm.${AWS::Region}.amazonaws.com
+
+Outputs:
+  ItemCheckFunctionName:
+    Value: !Ref ItemCheckFunction
+  TriageFunctionName:
+    Value: !Ref TriageFunction
+  BlurFunctionName:
+    Value: !Ref BlurFunction

@@ -1,0 +1,4 @@
+# Lambda runtime dependencies (boto3 comes with the python3.12 runtime).
+# The contracts package is copied in by `make build` (see Makefile).
+pydantic>=2.5,<3
+pillow>=10.3

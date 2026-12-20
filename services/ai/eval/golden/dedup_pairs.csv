@@ -1,1 +1,24 @@
-pair_id,image_a,image_b,metres,minutes,same_person
+pair_id,image_a,image_b,metres,minutes,same_person,case
+same01,same01_a.jpg,same01_b.jpg,6,2,1,"same: 90 deg side view from 6 m, dense fog, person turned over"
+same02,same02_a.jpg,same02_b.jpg,0,300,1,"same: dawn 5 h later, now lying down, backpack as pillow, low angle"
+same03,same03_a.jpg,same03_b.jpg,15,10,1,"same: from across the road in fog, half hidden behind an e-rickshaw"
+same04,same04_a.jpg,same04_b.jpg,1,20,1,"same: phone flash, overexposed, top-down, now sitting up hooded"
+same05,same05_a.jpg,same05_b.jpg,3,15,1,"same: steep view from top of footbridge stairs, fog"
+same06,same06_a.jpg,same06_b.jpg,2,360,1,"same: dusk vs 2 am, almost dark and grainy, from behind, now lying"
+same07,same07_a.jpg,same07_b.jpg,1,5,1,"same: wide shot vs tight crop of blanket and post box corner, fog"
+same08,same08_a.jpg,same08_b.jpg,2,1440,1,"same: next night, volunteer's orange blanket on top, opposite end"
+same09,same09_a.jpg,same09_b.jpg,8,3,1,same: through a rainy car window with motion blur
+same10,same10_a.jpg,same10_b.jpg,2,30,1,"same: thick fog, other side of pillar, now sitting with blanket as hood"
+same11,same11_a.jpg,same11_b.jpg,0,60,1,"same, no blanket: sitting hugging knees vs lying curled, thick fog, other side"
+same12,same12_a.jpg,same12_b.jpg,3,240,1,"same, no blanket: lying on bench at night vs sitting hunched at dawn"
+diff01,diff01_a.jpg,diff01_b.jpg,900,20,0,different (easy control): flyover vs bus stop
+diff02,diff02_a.jpg,diff02_b.jpg,0,1440,0,"different: same shutter and angle, next night, different smaller person"
+diff03,diff03_a.jpg,diff03_b.jpg,120,30,0,"different: identical grey donated blanket, two places, both foggy"
+diff04,diff04_a.jpg,diff04_b.jpg,15,10,0,"different: same street, another person two shops along"
+diff05,diff05_a.jpg,diff05_b.jpg,40,15,0,different: person under tarp vs vendor cart of blanket bundles (no person)
+diff06,diff06_a.jpg,diff06_b.jpg,0,20,0,"different: same wall and angle, adult vs child-size bundle"
+diff07,diff07_a.jpg,diff07_b.jpg,140,25,0,"different: two foggy flyovers, near-identical dark blankets"
+diff08,diff08_a.jpg,diff08_b.jpg,0,600,0,"different: same flyover pillar, day vs night, different person"
+diff09,diff09_a.jpg,diff09_b.jpg,30,10,0,different: person under brown blanket vs stray dog on brown blanket
+diff10,diff10_a.jpg,diff10_b.jpg,100,20,0,different: two people side by side vs one person alone
+diff11,diff11_a.jpg,diff11_b.jpg,130,30,0,"different, no blanket: two men in thin blue shirts, heads bowed, two places"

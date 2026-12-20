@@ -207,14 +207,15 @@ def test_tts_handler_contract(fakes: dict[str, Any]) -> None:
     assert out["audio_key"].startswith("media/tts/")
 
 
-def test_cache_mode_returns_the_cached_answer(fakes: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
+def test_cache_mode_uses_the_saved_transcript(fakes: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
     from garmahat_contracts.ai import VoiceFoodRequest, ai_cache_key
 
     monkeypatch.setenv("AI_MODE", "cache")
     monkeypatch.setenv("CACHE_BUCKET", "cache")
     req = fixtures.load_raw("ai_voice_food_request.json")
-    cached = fixtures.load_raw("food_lot_draft.json")
+    cached = {"transcript": fixtures.load_raw("food_lot_draft.json")["transcript"]}
     fakes["s3"].objects[f"{ai_cache_key('voice_food', VoiceFoodRequest.model_validate(req))}.json"] = json.dumps(
         cached
     ).encode()
-    assert handlers.voice_food(req, None) == cached  # no Transcribe call: there is no fake for it
+    draft = handlers.voice_food(req, None)  # no Transcribe call: there is no fake for it
+    assert draft["transcript"] == cached["transcript"] and draft["dishes"] == ["dal makhani", "roti"]

@@ -1,13 +1,18 @@
 """One entry point for "ask a model for structured JSON", whichever provider is available.
 
-    AI_PROVIDER = gemini | bedrock | rules     (default: gemini if a key is configured, else rules)
+    AI_PROVIDER = gemini | openrouter | bedrock | rules
+                  (default: openrouter, then gemini, if its key is configured; else rules)
 
 - gemini : Google AI Studio (Gemini API, free tier) over HTTPS with a response schema.
            Key from env GEMINI_API_KEY (local) or the SSM SecureString named by
            GEMINI_API_KEY_PARAM (Lambda). Free-tier inputs may be used by Google to improve its
            products, so callers send only blurred images and no personal data.
+- openrouter: any model on OpenRouter (paid, so no shared free-tier quota). OPENROUTER_MODELS lists
+           them in order: OpenRouter moves to the next when one is down or rate limited. Key from
+           OPENROUTER_API_KEY or the SSM SecureString named by OPENROUTER_API_KEY_PARAM. Requests
+           only go to hosts that don't keep our data.
 - bedrock: Amazon Nova through Converse tool use (bedrock.converse_json), once AWS enables it.
-- rules  : no model; callers use their deterministic rules.
+- rules  : no model; callers use their deterministic rules. Always the case with AI_MODE=cache (the replay).
 
 Any provider error raises LlmUnavailable, and callers fall back to their rules.
 """
@@ -23,10 +28,14 @@ from typing import Any
 from urllib import error, request
 
 from .bedrock import BedrockUnavailable, converse_json
+from .cache import cache_mode
 
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"  # 2.5 is closed to new keys (Dec 2026)
 BACKUP_GEMINI_MODEL = "gemini-3.1-flash-lite"
+
+OPENROUTER_URL = "https://openrouter.ai/api/v1"
+DEFAULT_OPENROUTER_MODELS = "mistralai/mistral-5-nano,google/gemini-3.5-flash-lite"  # chosen by measurement: see README
 
 HttpPost = Callable[[str, dict[str, str], bytes, float], tuple[int, bytes]]
 
@@ -39,10 +48,11 @@ _key_cache: dict[str, str] = {}
 _key_lock = threading.Lock()  # dedup embeds in threads, and creating boto3 clients isn't thread-safe
 
 
-def gemini_key() -> str | None:
-    if key := os.environ.get("GEMINI_API_KEY"):
+def _stored_key(name: str) -> str | None:
+    """The key in env ``name``, else in the SSM SecureString named by env ``<name>_PARAM``."""
+    if key := os.environ.get(name):
         return key
-    param = os.environ.get("GEMINI_API_KEY_PARAM")
+    param = os.environ.get(f"{name}_PARAM")
     if not param:
         return None
     with _key_lock:
@@ -54,12 +64,30 @@ def gemini_key() -> str | None:
         return _key_cache[param]
 
 
+def gemini_key() -> str | None:
+    return _stored_key("GEMINI_API_KEY")
+
+
+def openrouter_key() -> str | None:
+    return _stored_key("OPENROUTER_API_KEY")
+
+
+def keyed_provider() -> str | None:
+    """The provider whose key is configured, when none was chosen."""
+    for name in ("openrouter", "gemini"):
+        env = f"{name.upper()}_API_KEY"
+        if os.environ.get(env) or os.environ.get(f"{env}_PARAM"):
+            return name
+    return None
+
+
 def provider() -> str:
+    if cache_mode():
+        return "rules"
     chosen = os.environ.get("AI_PROVIDER", "").lower()
-    if chosen in {"gemini", "bedrock", "rules"}:
+    if chosen in {"gemini", "openrouter", "bedrock", "rules"}:
         return chosen
-    has_key = bool(os.environ.get("GEMINI_API_KEY") or os.environ.get("GEMINI_API_KEY_PARAM"))
-    return "gemini" if has_key else "rules"
+    return keyed_provider() or "rules"
 
 
 def to_gemini_schema(schema: dict[str, Any]) -> dict[str, Any]:
@@ -112,6 +140,8 @@ def gemini_json(
     post: HttpPost | None = None,
     timeout_s: float = 12,
 ) -> dict[str, Any]:
+    if cache_mode():
+        raise LlmUnavailable("AI_MODE=cache")
     try:
         api_key = key or gemini_key()
     except Exception as exc:  # parameter missing or no permission: use the rules instead
@@ -173,6 +203,91 @@ def _gemini_once(
     return result
 
 
+def openrouter_models() -> list[str]:
+    raw = os.environ.get("OPENROUTER_MODELS") or DEFAULT_OPENROUTER_MODELS
+    return [m.strip() for m in raw.split(",") if m.strip()]
+
+
+def strict_schema(schema: Any) -> Any:
+    """A copy with every object closed and every field required, as strict structured output needs."""
+    if isinstance(schema, list):
+        return [strict_schema(s) for s in schema]
+    if not isinstance(schema, dict):
+        return schema
+    out = {k: strict_schema(v) for k, v in schema.items()}
+    if out.get("type") == "object" and "properties" in out:
+        out["required"] = list(out["properties"])
+        out["additionalProperties"] = False
+    return out
+
+
+def openrouter_post(
+    path: str, body: dict[str, Any], *, key: str | None = None, post: HttpPost | None = None, timeout_s: float
+) -> dict[str, Any]:
+    """POST to OpenRouter. Raises LlmUnavailable with a status code only: never the key or the content."""
+    if cache_mode():
+        raise LlmUnavailable("AI_MODE=cache")
+    try:
+        api_key = key or openrouter_key()
+    except Exception as exc:  # parameter missing or no permission: use the rules instead
+        raise LlmUnavailable("OpenRouter key could not be read") from exc
+    if not api_key:
+        raise LlmUnavailable("no OpenRouter API key configured")
+    headers = {"Content-Type": "application/json", "Authorization": f"Bearer {api_key}"}
+    payload = json.dumps({**body, "provider": {"data_collection": "deny"}}).encode()
+    status, raw = (post or _urllib_post)(OPENROUTER_URL + path, headers, payload, timeout_s)
+    if status != 200:
+        raise LlmUnavailable(f"openrouter http {status}")
+    try:
+        reply = json.loads(raw)
+    except ValueError as exc:
+        raise LlmUnavailable("openrouter returned no usable JSON") from exc
+    if not isinstance(reply, dict) or reply.get("error"):  # a failing model can arrive as HTTP 200
+        raise LlmUnavailable("openrouter returned an error")
+    return reply
+
+
+def openrouter_json(
+    *,
+    system: str,
+    user: str,
+    schema: dict[str, Any],
+    image: tuple[bytes, str] | None = None,
+    key: str | None = None,
+    post: HttpPost | None = None,
+    timeout_s: float = 12,
+) -> dict[str, Any]:
+    content: list[dict[str, Any]] = [{"type": "text", "text": user}]
+    if image is not None:
+        data, mime = image
+        url = f"data:{mime};base64,{base64.b64encode(data).decode()}"
+        content.append({"type": "image_url", "image_url": {"url": url}})
+    body: dict[str, Any] = {
+        "models": openrouter_models(),
+        "messages": [{"role": "system", "content": system}, {"role": "user", "content": content}],
+        "temperature": 0,
+        "max_tokens": 4000,
+        "response_format": {
+            "type": "json_schema",
+            "json_schema": {"name": "answer", "strict": True, "schema": strict_schema(schema)},
+        },
+    }
+    # Many cheap models think hard by default, which is too slow for us.
+    if effort := os.environ.get("OPENROUTER_REASONING", "minimal"):
+        body["reasoning"] = {"effort": effort}
+    reply = openrouter_post("/chat/completions", body, key=key, post=post, timeout_s=timeout_s)
+    try:
+        choice = reply["choices"][0]
+        if choice.get("error"):
+            raise LlmUnavailable("openrouter returned an error")
+        result = json.loads(choice["message"]["content"])
+    except (ValueError, KeyError, IndexError, TypeError, AttributeError) as exc:
+        raise LlmUnavailable("openrouter returned no usable JSON") from exc
+    if not isinstance(result, dict):
+        raise LlmUnavailable("openrouter returned JSON that is not an object")
+    return result
+
+
 def extract_json(
     *,
     system: str,
@@ -187,6 +302,8 @@ def extract_json(
     chosen = provider()
     if chosen == "gemini":
         return gemini_json(system=system, user=user, schema=schema, image=image, post=post), chosen
+    if chosen == "openrouter":
+        return openrouter_json(system=system, user=user, schema=schema, image=image, post=post), chosen
     if chosen == "bedrock":
         try:
             return (

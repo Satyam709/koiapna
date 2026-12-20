@@ -138,8 +138,10 @@ Resources:
       Environment:
         Variables:
           REPLAN_BY_STREAM: "1"
+          REPLAY_FUNCTION: !Sub garmahat-core-replay-${Stage}
       Policies:
         - !Ref EnginePolicy
+        - !Ref ReplayStartPolicy
       Events:
         # routes:start (generated from garmahat_core.api by scripts/gen_routes.py; do not edit)
         PostFoodOffers:
@@ -190,6 +192,12 @@ Resources:
         PatchNeedsByNeedId:
           Type: Api
           Properties: { RestApiId: !Ref Api, Method: PATCH, Path: "/needs/{need_id}", Auth: { Authorizer: Cognito } }
+        PostReplayStart:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: POST, Path: "/replay/start", Auth: { Authorizer: NONE } }
+        GetReplayByReplayId:
+          Type: Api
+          Properties: { RestApiId: !Ref Api, Method: GET, Path: "/replay/{replay_id}", Auth: { Authorizer: NONE } }
         PostReports:
           Type: Api
           Properties: { RestApiId: !Ref Api, Method: POST, Path: "/reports", Auth: { Authorizer: NONE } }
@@ -440,6 +448,44 @@ Resources:
             Name: !Sub garmahat-core-morning-report-${Stage}
             ScheduleExpression: cron(0 7 * * ? *)
             ScheduleExpressionTimezone: Asia/Kolkata
+
+  # --------------------------------------------------------------------------- OPS-3 replay (Venkatesh)
+  ReplayStartPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      Description: The API starts the replay Lambda (POST /replay/start; demo stage only, checked in code).
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action: lambda:InvokeFunction
+            Resource: !Sub arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:garmahat-core-replay-${Stage}
+
+  ReplayResetPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      Description: The replay empties this stage's tables before a run (the code refuses unless STAGE is demo).
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action: [dynamodb:DescribeTable, dynamodb:Scan, dynamodb:DeleteItem, dynamodb:BatchWriteItem]
+            Resource: !Sub arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/garmahat-${Stage}-*
+
+  ReplayFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: !Sub garmahat-core-replay-${Stage}
+      CodeUri: .
+      Handler: garmahat_sim.runner.handler
+      Timeout: 900
+      EventInvokeConfig:
+        MaximumRetryAttempts: 0  # a retry would empty the demo tables again
+      Environment:
+        Variables:
+          REPLAY_API_URL: !Sub https://${Api}.execute-api.${AWS::Region}.amazonaws.com/${Stage}
+          REPLAY_CLIENT_ID: { "Fn::ImportValue": !Sub "garmahat-${Stage}-WebClientId" }
+      Policies: [!Ref EnginePolicy, !Ref SchedulerPolicy, !Ref ReplayResetPolicy]
 
 Outputs:
   ApiUrl:

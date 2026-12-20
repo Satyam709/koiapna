@@ -33,6 +33,7 @@ routes:             ## rewrite the API routes in template.yaml after adding an e
 bundle:
 	rm -rf .sam-src && mkdir -p .sam-src/contracts
 	cp -r garmahat_core statemachine template.yaml .sam-src/
+	cp -r ../../sim/garmahat_sim ../../sim/scenario_cold_night.json .sam-src/
 	cp -r ../../contracts/garmahat_contracts ../../contracts/fixtures .sam-src/
 	printf 'pydantic>=2.9,<3\naws-lambda-powertools>=3,<4\ntzdata\n' > .sam-src/requirements.txt
 	rmdir .sam-src/contracts
