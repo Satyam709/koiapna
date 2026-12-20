@@ -114,6 +114,20 @@ A stack that already exists keeps its old provider until you pass the new one, s
 make -C services/ai deploy STAGE=dev PARAMS="VectorBucket=<bucket> AiProvider=openrouter EmbedProvider=openrouter"
 ```
 
+## Dedup eval (20 Dec, OpenRouter, 20 model calls)
+`eval/run_eval.py dedup --pairs ... --max-calls 20` on 10 of the 23 golden pairs (`eval/golden/dedup_pairs.csv`).
+Each photo pair costs 4 calls (describe + embed, twice); pairs outside 150 m / 45 min are scored with no call.
+
+| Pairs | Result |
+|---|---|
+| 5 outside the window (`same02/06/08`, `diff02/08`) | all `none`: time and distance decide, 0 calls |
+| 5 hard photo pairs (`same01`, `same04`, `diff03`, `diff06`, `diff09`) | all `possible`, similarity 0.90–0.95 |
+
+**0 false merges (precision 1.00), 0 merges outside the window.** But the description embedding does not separate
+lookalikes: the adult-vs-child trap (`diff06`, 0.95) scored above both real same-person pairs (0.91–0.92). So it
+never auto-merges, which is the designed safe outcome: every nearby report goes to a person as `possible`. A real
+image embedding (Titan Multimodal, once Bedrock is enabled) is needed for `merge` to mean anything.
+
 ## Run
 ```sh
 make -C services/ai test                     # ruff, mypy --strict, pytest (what CI runs)
