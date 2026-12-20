@@ -59,6 +59,7 @@ class ReplayResult:
     double_claim: dict[str, int] = field(default_factory=dict)
     need_change: dict[str, Any] | None = None
     too_late: list[str] = field(default_factory=list)
+    expired_on_van: list[str] = field(default_factory=list)  # food that went unsafe after pickup (picked -> expired)
     errors: list[str] = field(default_factory=list)
     calls: int = 0
     minutes: int = 0
@@ -99,6 +100,7 @@ class Replay:
         self.decided: set[tuple[str, str, int]] = set()
         self.names: dict[str, str] = {}  # core id (need, food lot, case, item code) -> scenario key
         self.task_names: dict[str, str] = {}
+        self.on_van: set[str] = set()  # task ids picked up and not yet delivered
         self.result = ReplayResult(invariants=Invariants(double_claims=0, expired_food_delivered=0,
                                                          ledger_balanced=True, unresolved=0))  # fmt: skip
 
@@ -230,12 +232,20 @@ class Replay:
                 elif status == "claimed" and task.get("volunteer_id") == vol:
                     due = self.t >= self.next_step.setdefault(tid, self.t + 3)
                     if due and self.act(task, "pickup", vol).ok:
+                        self.on_van.add(tid)
                         self.next_step[tid] = self.t + 5 + int(roll(self.seed, name, "drive") * 15)
                 elif status == "picked" and task.get("volunteer_id") == vol and self.t >= self.next_step.get(tid, 0):
                     extra = {}
                     if task["kind"] == "outreach":
                         extra["outcome"] = pick(odds.outcome, roll(self.seed, name, "outcome"))
-                    self.act(task, "deliver", vol, **extra)
+                    if self.act(task, "deliver", vol, **extra).ok:
+                        self.on_van.discard(tid)
+                elif status == "expired" and tid in self.on_van:
+                    # Core expires food that goes unsafe on the van (the one system-only move, picked -> expired):
+                    # a normal outcome, not an error. The van stops; the food is never delivered.
+                    self.on_van.discard(tid)
+                    self.result.expired_on_van.append(name)
+                    self.log(f"{tid} ({name}) expired on the van: the food went unsafe before delivery")
 
     def capable(self, task: dict[str, Any]) -> tuple[str, ...]:
         if task["kind"] == "meals":

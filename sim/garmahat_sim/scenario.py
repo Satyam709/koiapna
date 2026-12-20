@@ -113,9 +113,10 @@ PHOTOS = (
     "street_bench_no_blanket.jpg",
 )
 PHOTO_DIR = Path(__file__).resolve().parent / "photos"
-# Two different people must never share a photo inside the merge window (150 m, 45 min), or dedup would
-# merge them: keep a margin on both.
-PHOTO_APART_M, PHOTO_APART_MIN = 300, 60
+# Two different people must never share a photo near each other, or dedup could merge them. The merge window
+# is 150 m and 45 minutes of REAL time, and at demo speed (20x) the whole 3-hour night takes about 9 real
+# minutes, so time never separates two reports: only distance does (#24). 300 m keeps a margin.
+PHOTO_APART_M = 300
 
 
 def metres(a_lat: float, a_lng: float, b_lat: float, b_lng: float) -> float:
@@ -124,18 +125,26 @@ def metres(a_lat: float, a_lng: float, b_lat: float, b_lng: float) -> float:
     return math.hypot(dx, dy)
 
 
-def _photo_for(i: int, lat: float, lng: float, t: int, earlier: list[Report]) -> str:
-    """Round-robin, skipping a photo already used by a different person close in place and time.
-    Uses no random numbers, so the rest of the scenario is the same as before photos existed."""
-    for step in range(len(PHOTOS)):
-        name = PHOTOS[(i + step) % len(PHOTOS)]
-        clash = any(
-            r.photo == name and abs(r.t - t) <= PHOTO_APART_MIN and metres(lat, lng, r.lat, r.lng) <= PHOTO_APART_M
-            for r in earlier
-        )
-        if not clash:
-            return name
-    raise ValueError(f"no photo free near {lat},{lng} at t={t}: add photos or spread the reports")
+def assign_photos(reports: list[Report]) -> list[Report]:
+    """One photo per person (a first report and its repeats), round-robin, skipping any photo already given
+    to a different person with a report within PHOTO_APART_M of any of this person's reports. Repeats can be
+    120 m from the original, so every report of both people counts. Uses no random numbers."""
+    people: dict[str, list[Report]] = {}
+    for r in reports:
+        people.setdefault(r.repeat_of or r.key, []).append(r)
+    chosen: dict[str, str] = {}
+    for i, (person, own) in enumerate(people.items()):
+        near = {
+            chosen[other]
+            for other in chosen
+            if any(metres(a.lat, a.lng, b.lat, b.lng) <= PHOTO_APART_M for a in own for b in people[other])
+        }
+        free = [PHOTOS[(i + step) % len(PHOTOS)] for step in range(len(PHOTOS))]
+        name = next((p for p in free if p not in near), None)
+        if name is None:
+            raise ValueError(f"no photo free near {person}: add photos or spread the reports")
+        chosen[person] = name
+    return [r.model_copy(update={"photo": chosen[r.repeat_of or r.key]}) for r in reports]
 
 
 def _near(rng: random.Random, lat: float, lng: float, max_m: float) -> tuple[float, float]:
@@ -254,13 +263,13 @@ def generate(seed: int = 42, size: str = "full") -> Scenario:
     for i in range(z["distinct"]):
         lat, lng = round(rng.uniform(28.53, 28.62), 6), round(rng.uniform(77.19, 77.26), 6)
         t = rng.randint(min(5, late_t), late_t)
-        photo = _photo_for(i, lat, lng, t, reports)
-        reports.append(Report(key=f"rep_{i + 1:02d}", t=t, lat=lat, lng=lng, photo=photo))
+        reports.append(Report(key=f"rep_{i + 1:02d}", t=t, lat=lat, lng=lng, photo=""))
     for j, orig in enumerate(rng.sample(reports, z["repeats"])):
         lat, lng = _near(rng, orig.lat, orig.lng, 120)
         t = min(orig.t + rng.randint(2, 30), late_t)
         reports.append(Report(key=f"rep_{z['distinct'] + j + 1:02d}", t=t, lat=lat, lng=lng, repeat_of=orig.key,
-                              photo=orig.photo))  # fmt: skip
+                              photo=""))  # fmt: skip
+    reports = assign_photos(reports)  # after the repeats exist: their positions count too
     reports.sort(key=lambda r: r.t)
 
     return Scenario(

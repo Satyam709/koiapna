@@ -75,12 +75,16 @@ def test_every_report_has_a_street_photo_and_repeats_reuse_their_original() -> N
             assert r.photo == reports[r.repeat_of].photo
 
 
-def test_different_people_never_share_a_photo_inside_the_merge_window() -> None:
-    from garmahat_sim.scenario import metres
+def test_different_people_never_share_a_photo_nearby_at_any_time() -> None:
+    """#24: at demo speed the whole night fits in dedup's real-time window, so only distance separates people.
+    Every report of each person counts (repeats can be 120 m from the original). 57, 104, 107, 160 and 164
+    were the seeds that broke under the old time-based rule."""
+    from garmahat_sim.scenario import PHOTO_APART_M, metres
 
-    for sc in (load(), generate(7)):
-        originals = [r for r in sc.reports if r.repeat_of is None]
-        for i, a in enumerate(originals):
-            for b in originals[i + 1 :]:
-                if a.photo == b.photo:
-                    assert abs(a.t - b.t) > 45 or metres(a.lat, a.lng, b.lat, b.lng) > 150, (a.key, b.key)
+    for seed in (42, 7, 57, 104, 107, 160, 164, *range(200, 230)):
+        reports = generate(seed).reports
+        for i, a in enumerate(reports):
+            for b in reports[i + 1 :]:
+                same_person = (a.repeat_of or a.key) == (b.repeat_of or b.key)
+                if a.photo == b.photo and not same_person:
+                    assert metres(a.lat, a.lng, b.lat, b.lng) > PHOTO_APART_M, (seed, a.key, b.key)
