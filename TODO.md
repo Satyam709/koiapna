@@ -9,7 +9,7 @@
 ## Contract gap
 - [ ] Allow `picked -> expired` in `contracts/garmahat_contracts/rules.py` (needs every affected owner's approval). The server already does this when food goes unsafe on the van; the contract only lists `picked -> delivered`.
 - [ ] Web (Jayant): handle a picked-up task becoming `expired`, e.g. "Food is no longer safe, don't deliver".
-- [ ] Replay (Venkatesh): expect the same transition.
+- [x] Replay (Venkatesh): expect the same transition. Done in #32: the replay records it in `expired_on_van`, not as an error.
 
 ## AWS (dev stage, `ap-southeast-2`; the account's policy blocks the other regions we tried, us-east-1 included)
 - [x] `make deploy-shared STAGE=dev`
@@ -23,12 +23,12 @@
 - [x] Switch core to `AiMode=live`. To go back: `make -C services/core deploy STAGE=dev PARAMS="AiMode=fake"`.
 - [x] Redeploy dev for the 20 Dec fixes: the assistant (`make -C services/ai deploy-agent`, #12), core (`make -C services/core deploy`, `AiMode=live`) and then the dashboard (`make deploy-dashboard`, both #30).
 - [ ] Load the real shelter seed (`make -C data seed ENV=dev`, #29) instead of the fixtures. It overwrites the orgs, stock, vans and needs on dev, so agree on a time first.
-- [ ] Check the 20 shelter pins by hand and fill in `data/CREDITS.md` before seeding the `demo` stage.
+- [x] Check the 20 shelter pins and fill in `data/CREDITS.md` before seeding the `demo` stage. Done in #33: DUSIB's own pins; the strict build passes.
 - [ ] Deploy the `demo` stage: `TimeScale=20 WeatherTempC=4 AiMode=cache`.
 
 ## Replay without live AI (#13)
 - [x] Save only what the AI produced and never go live in cache mode: triage (#21, Aditya), dedup, voice, report and tts (#22, Satyam).
-- [ ] Replay photos (Venkatesh, in #7): the replay sends `blanket.jpg` for all 60 street reports. Give each report a synthetic street photo, and a repeat the photo of its original. #20 has AI-generated ones; leave out the child-size ones, because a child alerts the team on every replay.
+- [x] Replay photos (Venkatesh): done in #7 (5 synthetic street photos, repeats reuse their original's) and #32 (never shared within 300 m by different people).
 - [ ] Record the AI answers on the demo stage, then switch both AI stacks to `cache`: steps in `services/ai/README.md`.
 
 ## AI key (before the demo)
