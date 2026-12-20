@@ -1,7 +1,6 @@
 file,decision,condition
 item_wool-blanket_0.jpg,accept,good
 item_wool-blanket_1.jpg,accept,new
-item_folded-blankets_0.jpg,accept,good
 item_folded-blankets_1.jpg,accept,good
 item_woolen-socks_0.jpg,accept,good
 item_woolen-socks_1.jpg,accept,worn

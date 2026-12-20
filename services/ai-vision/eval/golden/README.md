@@ -25,14 +25,13 @@ Photos of people stay out of git: `.gitignore` excludes `triage/*.jpg`. Share th
 
 ## Current set: a small smoke test (Dec 20)
 
-15 item photos and 6 triage photos, all openly licensed from Wikimedia Commons, plus 2 blank frames made locally.
+14 item photos and 6 triage photos: 18 openly licensed from Wikimedia Commons, and 2 blank frames made locally.
 It is **below the target size** (25 and 20) and has **no stained items**. Real teammate photos should replace it.
 
 | File | Licence | Source |
 |---|---|---|
 | `items/item_wool-blanket_0.jpg` | CC BY 4.0 | https://commons.wikimedia.org/wiki/File:Blanket_(AM_2007.16.1-2).jpg |
 | `items/item_wool-blanket_1.jpg` | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:3_packs_of_Leader_Super_Deluxe_Wool_Blanket_20210207.jpg |
-| `items/item_folded-blankets_0.jpg` | Public domain | https://commons.wikimedia.org/wiki/File:EFTA00000980_-_Wooden_closet_holds_several_winter_coats_hanging_on_hooks_with_folded_blankets_on_the_shelf_above.jpg |
 | `items/item_folded-blankets_1.jpg` | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Grey_knitted_blanket.jpg |
 | `items/item_woolen-socks_0.jpg` | CC BY-SA 4.0 | https://commons.wikimedia.org/wiki/File:Carape_3.jpg |
 | `items/item_woolen-socks_1.jpg` | Public domain | https://commons.wikimedia.org/wiki/File:Woolen_socks_drying.JPG |

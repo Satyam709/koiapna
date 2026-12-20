@@ -49,7 +49,7 @@ org policy, so the dev stack runs with `AI_PROVIDER=gemini` in **ap-southeast-2*
     | `gpt-6-luna` (backup, not for faces) | 22/25 | 1 | 1-3 | 2 | $0.25 | 3.4 s |
     | `mistral-5-nano` | 18/25 | 5 | 0-1 | not run | $0.12 | 2.6 s |
     | `gemma-3-4b-it` (cheapest) | 16/25 | 5 | 2 | not run | $0.02 | 2.5 s |
-- **Without AWS:** `make eval-items`, `make eval-triage` and `make test-live` need only `GEMINI_API_KEY`.
+- **Without AWS:** `make eval-items` and `make test-live` need only `GEMINI_API_KEY`. `make eval-triage` also needs AWS credentials, because Rekognition re-checks the blur.
 
 ### Measured (2026-12-19, deployed stack `garmahat-ai-aditya-dev` and real photos)
 
