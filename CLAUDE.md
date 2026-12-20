@@ -1,6 +1,8 @@
-# Garmahat: notes for Claude
+# KoiApna: notes for Claude
 
-Read `README.md` first, then `contracts/README.md`. Contracts in `contracts/` are the only shared surface between owners.
+The public name is **KoiApna** (कोई अपना). Garmahat is the internal codename: keep it in packages, AWS resources, the metrics namespace and browser storage keys, and never show it to users.
+
+Read `README.md` and `docs/architecture.md` first, then `contracts/README.md`. Contracts in `contracts/` are the only shared surface between owners.
 
 ## Commits and pull requests
 
@@ -11,7 +13,7 @@ Read `README.md` first, then `contracts/README.md`. Contracts in `contracts/` ar
   - Breaking contract changes: add `!` after the scope (`feat(contracts)!: ...`) and a `BREAKING CHANGE:` footer.
 - Use a body for the why when the change isn't obvious. Keep one logical change per commit.
 - **Do not add Claude as a co-author.** No `Co-Authored-By: Claude ...` trailer on commits, and no "Generated with Claude Code" line in PR descriptions.
-- Branch per task: `<name>/<TASK-ID>-<slug>` (e.g. `satyam/CORE-3-intake`). Merge to `main` only through a PR that passes the merge gate (team plan §0).
+- Branch per task: `<name>/<TASK-ID>-<slug>` (e.g. `satyam/CORE-3-intake`). Merge to `main` only through a PR that passes CI and has approval from every affected owner.
 
 ## Checks before a PR
 

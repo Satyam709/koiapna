@@ -1,4 +1,4 @@
-"""AI Lambda contracts (team plan section 2.4).
+"""AI Lambda contracts.
 
 Every AI function is a separate Lambda, invoked synchronously with JSON in and
 JSON out. Images and audio travel as S3 keys, never as bytes. Core calls them

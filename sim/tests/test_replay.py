@@ -58,7 +58,7 @@ def test_reports_send_their_street_photo_and_item_checks_the_blanket(monkeypatch
 
 
 def test_food_that_goes_unsafe_on_the_van_is_expired_not_an_error(monkeypatch: pytest.MonkeyPatch) -> None:
-    """TODO.md contract gap: core moves a picked food task to expired when its safe-until passes on the van.
+    """A gap in the contract: core moves a picked food task to expired when its safe-until passes on the van.
     The replay treats that as a normal end: no error, no delivery, and the invariants still hold."""
     from garmahat_contracts.models import Task
     from garmahat_core import tasks

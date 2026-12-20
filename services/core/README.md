@@ -1,4 +1,4 @@
-# services/core: the engine (Satyam)
+# services/core: the engine
 
 REST API, stock ledger, claims, matcher, task workflow and re-planner. The contract is `contracts/`; this folder implements it.
 
@@ -48,11 +48,12 @@ Demo stage: `PARAMS="AiMode=cache TimeScale=20 WeatherTempC=4"`.
 
 Private data (pickup addresses, donor contacts) is stored beside the record, never in its model, so no response or event can carry it.
 
-## Not here yet
 
-- `/metrics/night`, `/replay/*` and `/food-offers/{id}/fssai-record` belong to CORE-8 and OPS-3 (Venkatesh). Add a module in `api/`, import it in `api/app.py`, run `make routes`. `invariants.py` already computes the replay invariants.
-- Batched home pickups (COULD): a `pickup` hand-off is stored but no van is sent for it.
-- `food.WINDOWS` are placeholders until the FSSAI Schedule 1 check.
+## Known limits
+
+- Home pickups are stored, but no van is sent for them.
+- `food.WINDOWS` are cautious placeholders until they are checked against FSSAI Schedule 1.
+- Uploads over about 4.5 MB are refused by AWS before they reach our code. The web app compresses photos to 2 MB.
 
 ## One rule beyond the contract
 

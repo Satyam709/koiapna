@@ -5,7 +5,7 @@
 The shelter names, codes, types and capacities in `dusib_snapshot_*.csv` and `seed/sites.json` come from the **Delhi Urban Shelter Improvement Board (DUSIB) public District wise Night Shelters List** ([delhishelterboard.in](https://www.delhishelterboard.in/)). That list has no occupancy figures, so none are shown.
 
 - It is a **one-time snapshot** taken on the date in the file name. It is not live data.
-- Garmahat is **not affiliated with DUSIB** and does not use its branding.
+- KoiApna is **not affiliated with DUSIB** and does not use its branding.
 - **Every contact field was removed.** No phone numbers, emails or agency contact names are stored, and the team never contacts the listed numbers.
 - The coordinates come from **DUSIB itself**: each shelter's page (`delhishelterboard.in/occupancy-report/ns-detail.php?nsid=<code>`) has a "Location of Night Shelter on Google Map" pin. Many pages have latitude and longitude swapped (lat = 77.x); we swap them back. Each pin was compared with the shelter's name and district (table below).
 
@@ -13,7 +13,7 @@ The shelter names, codes, types and capacities in `dusib_snapshot_*.csv` and `se
 
 The orgs (`org_01`–`org_03`), their Darpan and FSSAI ids (`DEMO-…`), the vans (`vol_01`–`vol_06`), the collection points (`sit_cp_01`–`sit_cp_04`, placed at neighbourhood centres) and the needs (`ned_01`–`ned_10`) are made up for the demo. None of them names or represents a real NGO.
 
-## How to take the snapshot (OPS-2 steps)
+## How to take the snapshot
 
 1. Open the occupancy report in a browser. It sits behind a browser check, so automated fetching fails.
 2. Copy 15–20 permanent shelters into `dusib_snapshot_<date>.csv`, using the columns of `dusib_snapshot_TEMPLATE.csv`. Leave out every contact field. `snapshot_at_ist` is the report's date and time.

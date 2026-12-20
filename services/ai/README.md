@@ -1,16 +1,16 @@
-# services/ai: language, voice, duplicates and the coordinator assistant (Venkatesh)
+# services/ai: language, voice, duplicates and the coordinator assistant
 
-| Lambda (`<name>-<stage>`) | Task | In → out (`garmahat_contracts.ai`) |
-|---|---|---|
-| `garmahat-ai-voice-food` | AI-4 | `VoiceFoodRequest` → `FoodLotDraft` (Transcribe hi-IN, then extraction) |
-| `garmahat-ai-tts` | AI-4 | `TtsRequest` → `TtsResponse` (Polly Kajal, neural, `media/tts/*.mp3`) |
-| `garmahat-ai-report` | AI-5 | `ReportRequest` → `ReportText` (every number checked; template after two misses) |
-| `garmahat-ai-dedup` | AI-3 | `DedupRequest` → `DedupResponse` (150 m / 45 min from the Cases table, image similarity in S3 Vectors) |
-| `garmahat-ai-agent` | AI-7 | `POST /agent/ask {question}` → `{answer, tools_used, source}` (Strands agent, own stack) |
+| Lambda (`<name>-<stage>`) | In → out (`garmahat_contracts.ai`) |
+|---|---|
+| `garmahat-ai-voice-food` | `VoiceFoodRequest` → `FoodLotDraft` (Transcribe hi-IN, then extraction) |
+| `garmahat-ai-tts` | `TtsRequest` → `TtsResponse` (Polly Kajal, neural, `media/tts/*.mp3`) |
+| `garmahat-ai-report` | `ReportRequest` → `ReportText` (every number checked; template after two misses) |
+| `garmahat-ai-dedup` | `DedupRequest` → `DedupResponse` (150 m / 45 min from the Cases table, image similarity in S3 Vectors) |
+| `garmahat-ai-agent` | `POST /agent/ask {question}` → `{answer, tools_used, source}` (Strands agent, own stack) |
 
-Aditya's Lambdas (item check, triage, blur, replay cache) live next to these in the same folder.
+Item check, triage and blur live in [`services/ai-vision`](../ai-vision/README.md).
 
-## AI-7 coordinator assistant
+## Coordinator assistant
 A Strands agent the night desk can ask in Hindi or English: "which shelters have no food tonight?",
 "is any food about to go to waste?", "which reports have nobody on the way?", "how many blankets so far?".
 
@@ -48,8 +48,7 @@ two different people can match as well as one person does. Only a malformed requ
 which has no fallback answer: core then sends the text message without audio).
 
 ## Replay cache (`AI_MODE`)
-"Replay a cold night" must make **no live AI call** and still show what the AI really saw
-([#13](https://github.com/Satyam709/garmahat/issues/13)). `AI_MODE` is the `AiMode` stack parameter:
+"Replay a cold night" must make **no live AI call** and still show what the AI really saw. `AI_MODE` is the `AiMode` stack parameter:
 
 | `AI_MODE` | Saved answer exists | No saved answer |
 |---|---|---|
@@ -70,7 +69,7 @@ In `cache` mode `provider()` is always `rules`, so anything that asks it (the co
 stays off the models. Item check, triage and blur follow the same rules in `services/ai-vision`.
 
 **Record for the demo.** Do it on the demo stage: saved triage answers point to blurred photos in that
-stage's media bucket. Needs the replay ([#7](https://github.com/Satyam709/garmahat/pull/7)) merged, with street photos.
+stage's media bucket.
 
 1. Deploy both stacks in record mode:
    ```sh
